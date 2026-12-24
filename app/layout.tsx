@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
-import { Anybody, Instrument_Sans } from "next/font/google";
+import { Anybody, Instrument_Sans, Martian_Mono } from "next/font/google";
 import { site } from "@/lib/site";
+import { storyScript } from "@/lib/story";
 import "./globals.css";
 
 const display = Anybody({
@@ -11,6 +12,12 @@ const display = Anybody({
 
 const body = Instrument_Sans({
   variable: "--font-instrument",
+  subsets: ["latin"],
+});
+
+// The technical voice: labels, readouts and anything measured.
+const mono = Martian_Mono({
+  variable: "--font-martian",
   subsets: ["latin"],
 });
 
@@ -28,7 +35,11 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable}`}>
+    // The script in the head switches the story layout on, which the server can't know to do.
+    <html lang="en" className={`${display.variable} ${body.variable} ${mono.variable}`} suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: storyScript }} />
+      </head>
       <body className="antialiased">{children}</body>
     </html>
   );
