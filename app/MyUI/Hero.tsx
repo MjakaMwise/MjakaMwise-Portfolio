@@ -1,6 +1,4 @@
-import Image from "next/image";
-import portrait from "@/app/assets/Mash001.png";
-import { site } from "@/lib/site";
+import { Portrait } from "./Portrait";
 import { RobotArm } from "./RobotArm";
 
 export function Hero() {
@@ -24,14 +22,7 @@ export function Hero() {
         </div>
         <div className="relative mx-auto mt-8 aspect-[640/600] w-full max-w-[640px] self-end lg:mt-0 lg:-ml-28 lg:w-[calc(100%+7rem)] lg:max-w-none">
           <RobotArm className="absolute inset-0 h-full w-full overflow-visible" />
-          <Image
-            src={portrait}
-            alt={`${site.name} winking with tongue out`}
-            priority
-            sizes="(min-width: 1024px) 400px, 60vw"
-            className="absolute right-0 bottom-0 w-[61%] select-none"
-            draggable={false}
-          />
+          <Portrait className="absolute right-0 bottom-0 w-[61%]" />
         </div>
       </div>
     </section>
