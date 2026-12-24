@@ -4,7 +4,6 @@ import { useRef } from "react";
 import { acts, origin, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
 import { PortraitCanvas, PortraitPicture, useCovered, usePortrait } from "./Portrait";
-import { RobotArm } from "./RobotArm";
 
 // The scene's scroll runs from 0 to 1, and these are its beats.
 const APART = [0.05, 0.6]; // the portrait comes apart, and its dots cover the page in ink
@@ -28,9 +27,9 @@ function Word({ progress, index, children }: { progress: MotionValue<number>; in
 }
 
 /**
- * The opening scene. It starts as the cover: the name, the arm and the portrait. Scrolling takes
- * the portrait apart, and its dots spread and grow until the page is ink. What I do it for is
- * written on that. Plain, the two halves simply follow one another.
+ * The opening scene. It starts as the cover: the name beside the portrait. Scrolling takes the
+ * portrait apart, and its dots spread and grow until the page is ink. What I do it for is written
+ * on that. Plain, the two halves simply follow one another.
  */
 export function Cover() {
   const scene = useRef<HTMLElement>(null);
@@ -75,10 +74,7 @@ export function Cover() {
             </div>
             <div className="cover-cell">
               <div className="cover-visual">
-                <RobotArm className="absolute inset-0 h-full w-full overflow-visible" />
-                <div className="absolute right-0 bottom-0 w-[61%]">
-                  <PortraitPicture portrait={portrait} />
-                </div>
+                <PortraitPicture portrait={portrait} />
               </div>
             </div>
           </div>
