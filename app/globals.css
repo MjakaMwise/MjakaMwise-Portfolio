@@ -6,8 +6,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: var(--font-instrument);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -44,6 +43,10 @@
 }
 
 :root {
+  --marigold: #ffc400;
+  --ink: #15130f;
+  --muted-ink: #5d594f;
+  --blue: #2440ff;
   --radius: 0.625rem;
   --background: oklch(1 0 0);
   --foreground: oklch(0.13 0.028 261.692);
@@ -117,6 +120,73 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background font-sans;
+    color: var(--ink);
+  }
+  html {
+    scroll-behavior: smooth;
+  }
+  ::selection {
+    background: var(--blue);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 3px solid var(--blue);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+}
+
+@layer components {
+  .wrap {
+    width: min(100% - 2.5rem, 80rem);
+    margin-inline: auto;
+  }
+  .display {
+    font-family: var(--font-anybody), sans-serif;
+    font-weight: 900;
+    font-stretch: 125%;
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    text-wrap: balance;
+  }
+  .display-sm {
+    font-family: var(--font-anybody), sans-serif;
+    font-weight: 800;
+    font-stretch: 110%;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+  }
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    min-height: 3rem;
+    padding-inline: 1.5rem;
+    border: 2px solid var(--ink);
+    border-radius: 999px;
+    font-weight: 600;
+    transition: background-color 150ms, color 150ms;
+  }
+  .btn-solid {
+    background: var(--ink);
+    color: #fff;
+  }
+  .btn-solid:hover {
+    background: var(--blue);
+  }
+  .btn-line:hover {
+    background: #fff;
+  }
+  .link {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 4px;
+  }
+  .link:hover {
+    color: var(--blue);
   }
 }
