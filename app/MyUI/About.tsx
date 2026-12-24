@@ -1,12 +1,12 @@
-import type { CSSProperties } from "react";
 import { community } from "@/lib/site";
+import { Halftone } from "./Halftone";
 import { Reveal } from "./Reveal";
 import { Toolkit } from "./Toolkit";
 
 export function About() {
   return (
     <section id="about" className="scroll-mt-16 bg-[var(--ink)] text-white">
-      <div className="halftone" style={{ "--dot": "var(--blue)" } as CSSProperties} />
+      <Halftone dot="var(--blue)" />
       <Toolkit />
 
       <div className="wrap grid gap-x-20 gap-y-10 pt-16 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.2fr]">

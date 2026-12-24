@@ -214,7 +214,7 @@
     text-transform: uppercase;
   }
 
-  /* The cover: words, then the arm and the portrait standing on the bottom edge. */
+  /* The cover: words, then the portrait standing on the bottom edge. 297 by 383 is the portrait's shape. */
   .cover {
     display: grid;
     grid-template-rows: auto 1fr;
@@ -222,16 +222,17 @@
     padding-top: 7rem;
   }
   .cover-cell {
+    display: flex;
+    justify-content: center;
     align-self: end;
   }
   .cover-visual {
-    position: relative;
-    width: 100%;
-    max-width: 640px;
-    aspect-ratio: 640 / 600;
-    margin: 2rem auto 0;
+    flex: none;
+    width: min(100%, 22rem);
+    aspect-ratio: 297 / 383;
+    margin-top: 2rem;
   }
-  /* As a story the cover is exactly a window tall, so the picture takes whatever height the words leave. */
+  /* As a story the cover is exactly a window tall, so the portrait takes whatever height the words leave. */
   [data-story] .cover {
     grid-template-rows: auto minmax(0, 1fr);
     height: 100%;
@@ -244,11 +245,11 @@
     min-height: 0;
     container-type: size;
   }
-  /* Centred by its margins. A transform would do it too, but can leave the picture between two pixels. */
+  /* Centred by its margins. A transform would do it too, but can leave the portrait between two pixels. */
   [data-story] .cover-visual {
     position: absolute;
     inset: auto 0 0;
-    width: min(100cqw, (100cqh - 1rem) * 640 / 600, 640px);
+    width: min(100cqw, (100cqh - 1rem) * 297 / 383, 40rem);
     margin: 0 auto;
   }
   @media (min-width: 1024px) {
@@ -258,14 +259,20 @@
       grid-template-rows: minmax(0, 1fr);
       padding-top: 5rem;
     }
+    /*
+     * Beside the words the portrait keeps to the right, and may reach a little way under them: it is
+     * as tall as the window has room for, within reason.
+     */
+    .cover-cell {
+      justify-content: flex-end;
+    }
     .cover-visual {
-      width: calc(100% + 7rem);
-      max-width: none;
-      margin: 0 0 0 -7rem;
+      width: min(100% + 5rem, max(16rem, (100svh - 6rem) * 297 / 383), 40rem);
+      margin-top: 0;
     }
     [data-story] .cover-visual {
       left: auto;
-      width: min(100cqw + 7rem, (100cqh - 1rem) * 640 / 600);
+      width: min(100cqw + 5rem, (100cqh - 2.5rem) * 297 / 383, 40rem);
       margin: 0;
     }
   }
@@ -384,13 +391,108 @@
     scale: 1;
   }
 
+  /*
+   * The stage the room is drawn on. When the room's lights go out, so do the page's: the stage turns
+   * to ink, and what is written on it to white.
+   */
+  .room-stage {
+    background: #fff;
+    transition:
+      background-color 0.7s ease,
+      color 0.7s ease;
+  }
+  [data-story] .room-stage[data-dark] {
+    background: var(--ink);
+    color: #fff;
+  }
+  .room-view {
+    container-type: size;
+  }
+  .room-drawing {
+    transition:
+      opacity 0.5s,
+      scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .room-drawing[data-off="true"] {
+    opacity: 0.14;
+    scale: 0.94;
+  }
+  /* The picture of the real room, which takes the drawing's place at the end. As big as its box allows. */
+  .room-real {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: min(100cqw - 1rem, (100cqh - 1rem) * 1.6);
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    border: 2px solid currentColor;
+    border-radius: 0.75rem;
+    box-shadow: 0.75rem 0.75rem 0 var(--blue);
+    translate: calc(-50% - 0.375rem) calc(-50% - 0.375rem);
+    scale: 0.92;
+    opacity: 0;
+    pointer-events: none;
+    transition:
+      opacity 0.5s,
+      scale 0.7s cubic-bezier(0.2, 0.7, 0.2, 1),
+      border-color 0.7s ease;
+  }
+  .room-real[data-on="true"] {
+    scale: 1;
+    opacity: 1;
+  }
+  .room-real figcaption {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    padding: 0.3rem 0.6rem;
+    border-radius: 999px;
+    background: var(--marigold);
+    color: var(--ink);
+  }
+  /* Something the phone can ask of the room. Pressed, it has been asked. */
+  .ask {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-height: 2.5rem;
+    padding-inline: 0.85rem 1rem;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+  .ask::before {
+    width: 0.55rem;
+    height: 0.55rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    content: "";
+  }
+  .ask[aria-pressed="true"] {
+    border-color: var(--blue);
+    background: var(--blue);
+    color: #fff;
+  }
+  .ask[aria-pressed="true"]::before {
+    background: currentColor;
+  }
+  .room-stage[data-dark] .ask[aria-pressed="true"] {
+    border-color: var(--marigold);
+    background: var(--marigold);
+    color: var(--ink);
+  }
+
   /* Phone, Firebase, scene: three stops on a wire, with a signal running along it. */
   .wire {
     position: relative;
     flex: 1;
     min-width: 1.5rem;
     height: 2px;
-    background: var(--ink);
+    background: currentColor;
   }
   .wire::after {
     position: absolute;
@@ -405,6 +507,18 @@
   }
   .wire + * + .wire::after {
     animation-delay: 0.9s;
+  }
+  /* As a story the signal is sent once, each time something is asked of the room. */
+  [data-story] .wire::after {
+    opacity: 0;
+    animation-duration: 1.1s;
+    animation-iteration-count: 1;
+  }
+  [data-story] .wire + * + .wire::after {
+    animation-delay: 0.45s;
+  }
+  .room-stage[data-dark] .wire::after {
+    background: var(--marigold);
   }
   @keyframes signal {
     0%,
@@ -456,6 +570,15 @@
   }
 
   /* Squared paper for a working drawing. */
+  /* The light on the simulator's window, which says it is running. */
+  .running {
+    animation: running 1.2s steps(1, end) infinite;
+  }
+  @keyframes running {
+    50% {
+      opacity: 0.2;
+    }
+  }
   .sheet {
     background-color: var(--blue);
     background-image:
@@ -473,22 +596,39 @@
   }
 
   /*
-   * Where one colour gives way to the next: four rows of dots in --dot, shrinking down the strip.
-   * Put it under a block of that colour, or turn it over and put it on top of one.
+   * Where one colour gives way to the next: eight rows of dots in --dot, thinning out down the band.
+   * Put it under a block of that colour, or turn it over and put it on top of one. --s0 to --s7 are
+   * the rows' sizes, from 1, where the dots have run together, to 0. Halftone.tsx moves them.
    */
   .halftone {
     --pitch: 1.25rem;
-    height: calc(var(--pitch) * 4);
+    --s0: 1;
+    --s1: 0.875;
+    --s2: 0.75;
+    --s3: 0.625;
+    --s4: 0.5;
+    --s5: 0.375;
+    --s6: 0.25;
+    --s7: 0.125;
+    height: calc(var(--pitch) * 8);
     background-image:
-      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.62), transparent calc(var(--pitch) * 0.62 + 0.6px)),
-      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.45), transparent calc(var(--pitch) * 0.45 + 0.6px)),
-      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.3), transparent calc(var(--pitch) * 0.3 + 0.6px)),
-      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.16), transparent calc(var(--pitch) * 0.16 + 0.6px));
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s0) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s0))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s1) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s1))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s2) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s2))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s3) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s3))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s4) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s4))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s5) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s5))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s6) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s6))),
+      radial-gradient(circle, var(--dot) calc(var(--pitch) * 0.78 * var(--s7) - 0.6px), transparent calc(var(--pitch) * 0.78 * var(--s7)));
     background-position:
       50% 0,
       calc(50% + var(--pitch) / 2) var(--pitch),
       50% calc(var(--pitch) * 2),
-      calc(50% + var(--pitch) / 2) calc(var(--pitch) * 3);
+      calc(50% + var(--pitch) / 2) calc(var(--pitch) * 3),
+      50% calc(var(--pitch) * 4),
+      calc(50% + var(--pitch) / 2) calc(var(--pitch) * 5),
+      50% calc(var(--pitch) * 6),
+      calc(50% + var(--pitch) / 2) calc(var(--pitch) * 7);
     background-size: var(--pitch) var(--pitch);
     background-repeat: repeat-x;
   }

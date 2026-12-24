@@ -8,7 +8,10 @@ import { ProjectText } from "./ProjectText";
 
 const arm = projects.find((p) => p.act === "robot")!;
 
-/** The robot. As a story the drawing holds still on its sheet while the scroll works the arm. */
+/**
+ * The robot. As a story the drawing holds still on its sheet while the scroll brings the arm out of
+ * its simulator's window, then works it.
+ */
 export function ActRobot() {
   const scene = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: scene, offset: ["start start", "end end"] });
@@ -17,7 +20,7 @@ export function ActRobot() {
   return (
     <div id="robot" className="on-dark scroll-mt-16 bg-[var(--blue)] text-white">
       <ActHeading act="robot" tone="blue" />
-      <div ref={scene} data-scene className="relative story:h-[240vh]">
+      <div ref={scene} data-scene className="relative story:h-[300vh]">
         <div className="sheet story:sticky story:top-0 story:h-screen story:overflow-hidden">
           <div
             id={arm.id}

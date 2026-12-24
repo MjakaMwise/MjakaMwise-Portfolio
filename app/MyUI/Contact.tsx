@@ -1,10 +1,10 @@
 "use client";
 import { motion, useScroll, useTransform } from "motion/react";
-import { type CSSProperties, useRef } from "react";
+import { useRef } from "react";
 import { links, site } from "@/lib/site";
 import { cn } from "@/lib/utils";
+import { Halftone } from "./Halftone";
 import { PortraitCanvas, PortraitPicture, useCovered, usePortrait } from "./Portrait";
-import { RobotArm } from "./RobotArm";
 
 const channels = [
   { label: "Email", href: links.email && `mailto:${links.email}` },
@@ -35,7 +35,7 @@ export function Contact() {
     <footer ref={scene} data-scene className="relative story:h-[210vh]">
       <div className="relative overflow-hidden bg-[var(--marigold)] story:sticky story:top-0 story:h-screen">
         {/* As a story it arrives as ink, which is the colour of what came before. Plain, it needs an edge. */}
-        <div className="halftone story:hidden" style={{ "--dot": "var(--ink)" } as CSSProperties} />
+        <Halftone dot="var(--ink)" className="story:hidden" />
         <div
           id="contact"
           data-at="1"
@@ -43,7 +43,7 @@ export function Contact() {
           className={cn("wrap cover scroll-mt-16", covered && "story:pointer-events-none")}
         >
           <div className="relative z-10 self-center pb-4 lg:pb-16">
-            <h2 className="display max-w-[11ch] text-[min(clamp(2.75rem,7.6vw,7rem),(100vw-2.5rem)/7.7)]">Let’s build something</h2>
+            <h2 className="display max-w-[11ch] text-[min(clamp(2.75rem,6.4vw,6rem),(100vw-2.5rem)/7.7)]">Let’s build something</h2>
             <p className="mt-6 max-w-[36ch] text-xl leading-snug font-medium text-pretty sm:text-2xl">
               Got a project, a question or a robot that won’t behave? Come and say hello.
             </p>
@@ -60,10 +60,7 @@ export function Contact() {
           </div>
           <div className="cover-cell">
             <div className="cover-visual">
-              <RobotArm className="absolute inset-0 h-full w-full overflow-visible" />
-              <div className="absolute right-0 bottom-0 w-[61%]">
-                <PortraitPicture portrait={portrait} decorative />
-              </div>
+              <PortraitPicture portrait={portrait} decorative />
             </div>
           </div>
         </div>

@@ -28,12 +28,21 @@ The page is told by scrolling. Some scenes pin to the window and play as you scr
 
 1. **Cover** (`Cover.tsx`). The portrait comes apart, its dots spread until the page is ink, and
    the statement lights up a word at a time.
-2. **Work**, in three acts (`ActWeb.tsx`, `ActSpace.tsx`, `ActRobot.tsx`). A device frame shows
-   whichever web app is being read and turns into a phone for the phone app. The 3D scene swings
-   round to face you. The arm writes an M, working out its joint angles as it goes.
+2. **Work**, in three acts:
+   - *Web apps* (`ActWeb.tsx`). A device frame shows whichever web app is being read and turns into
+     a phone for the phone app.
+   - *3D scenes* (`ActSpace.tsx`). A floor plan stands up into a room. The scroll then draws its
+     curtains, spins its fan and kills its lights, which takes the whole window dark, and the real
+     scene's screenshot takes over at the end. The three buttons do the same by hand.
+   - *Robots* (`ActRobot.tsx`). The arm starts small, inside a simulator window. It grows out onto
+     a bench that is ruled and measured around it, then writes an M, working out its joint angles
+     as it goes.
 3. **Toolkit** (`Toolkit.tsx`). The stack comes apart into its three layers.
 4. **Contact** (`Contact.tsx`). The cover run backwards: ink breaks into dots that fly back
    together as the portrait.
+
+Between chapters a band of dots carries one colour into the next (`Halftone.tsx`). Its dots swell
+and shrink as the band crosses the window.
 
 The dots down the right-hand side are the chapters (`Rail.tsx`), listed as `chapters` in
 `lib/site.ts`.
@@ -79,13 +88,26 @@ python scripts/portrait-dots.py app/assets/Mash001.png app/assets/Mash001-depth.
 The depth model is Depth Anything V2 Small, and it runs on your own machine. The number of dots
 and their contrast are set at the top of `scripts/portrait-dots.py`.
 
-Behind the dots the bust is filled with the cover's yellow, so the arm passes behind it rather than
-showing through. If you change the cover's background, change `PAPER` in `scripts/portrait-dots.py`
-and `paper` in `app/MyUI/portrait-scene.ts` to match, and run the last command again.
+Behind the dots the bust is filled with the cover's yellow, so nothing behind it shows through
+the gaps. If you change the cover's background, change `PAPER` in `scripts/portrait-dots.py` and
+`paper` in `app/MyUI/portrait-scene.ts` to match, and run the last command again.
+
+## The room
+
+The room in the second act is drawn, not photographed. `lib/room.ts` has its size, furniture and
+colours, and draws it from any angle, lit or dark. `app/MyUI/Room.tsx` moves it: how far it tilts,
+how fast the fan turns and how long each change takes are the numbers at the top of that file.
+
+When the scroll flips each switch is `asks` at the top of `app/MyUI/ActSpace.tsx`, as a share of
+the way through the scene, and `REAL` is where the screenshot of the real project takes over. A
+visitor can press a switch too, and the scroll takes it back as it passes.
 
 ## The arm
 
-Both arms, the one on the cover (`app/MyUI/RobotArm.tsx`) and the drawing in the third act
-(`app/MyUI/Blueprint.tsx`), are moved by `lib/arm.ts`, which has the equations from
-[robotic-arm-ik-arduino](https://github.com/MjakaMwise/robotic-arm-ik-arduino). The letter the
-drawing writes is `LETTER` at the top of `Blueprint.tsx`, in millimetres from the arm's shoulder.
+The arm in the third act (`app/MyUI/Blueprint.tsx`) is moved by `lib/arm.ts`, which has the
+equations from [robotic-arm-ik-arduino](https://github.com/MjakaMwise/robotic-arm-ik-arduino). The
+letter it writes is `LETTER` at the top of `Blueprint.tsx`, in millimetres from the arm's shoulder.
+
+Its entrance is set just below that: `ENTER` is the share of the scene it takes, `SMALL` and
+`SCREEN` are the size of the arm and of the simulator window it starts in, and the pairs that
+follow say when the arm grows, the window fades and the bench is ruled.

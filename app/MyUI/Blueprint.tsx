@@ -23,26 +23,50 @@ const LETTER: Point[] = [
 ];
 const BEFORE: Point = [18, 172];
 const AFTER: Point = [8, 196];
-// Shares of the scene spent reaching the letter, and leaving it.
-const APPROACH = 0.12;
-const LEAVE = 0.12;
+
+// The scene opens on the arm as its simulator has it: this small, in a window, its gripper held
+// here. Over this share of the scene's scroll it leaves the screen.
+const ENTER = 0.24;
+const SMALL = 0.5;
+const PARKED: Point = [105, 112];
+const SCREEN = { x: 44, y: 266, w: 218, h: 200, bar: 24 };
+// What happens when in that, as shares of it: the arm grows to full size, unfolding as it does; its
+// window fades behind it; the bench's axes are ruled; its reach is swept; the measurements appear.
+const GROW = [0.1, 0.68];
+const FADE = [0.3, 0.58];
+const RULE = [0.42, 0.8];
+const SWEEP = [0.55, 0.95];
+const NOTE = [0.8, 1];
+// Shares of the rest spent reaching the letter, and leaving it.
+const APPROACH = 0.1;
+const LEAVE = 0.1;
 
 const strokes = LETTER.slice(1).map(([x, y], i) => Math.hypot(x - LETTER[i][0], y - LETTER[i][1]));
 const written = strokes.reduce((sum, stroke) => sum + stroke, 0);
 
 const mix = (a: Point, b: Point, t: number): Point => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
 const ease = (t: number) => t * t * (3 - 2 * t);
+/** How far a value is through a stretch, from 0 to 1. */
+const through = (t: number, [from, to]: number[]) => Math.min(Math.max((t - from) / (to - from), 0), 1);
 const onSheet = ([x, y]: Point): Point => [SHOULDER.x + x * UNIT, SHOULDER.y - y * UNIT];
 const places = (n: number) => `${n < 0 ? "−" : ""}${Math.abs(n).toFixed(1)}`;
 
-/** Where the gripper should be this far through the scene, and how much of the letter is written. */
-function script(progress: number): { at: Point; ink: number } {
-  if (progress <= APPROACH) return { at: mix(BEFORE, LETTER[0], ease(progress / APPROACH)), ink: 0 };
-  if (progress >= 1 - LEAVE) return { at: mix(LETTER[4], AFTER, ease((progress - 1 + LEAVE) / LEAVE)), ink: 1 };
-  const ink = (progress - APPROACH) / (1 - APPROACH - LEAVE);
+/**
+ * Where the gripper should be this far through the scene, how much of the letter is written, and
+ * how far the arm has come out of its screen.
+ */
+function script(progress: number): { at: Point; ink: number; out: number } {
+  if (progress < ENTER) {
+    const out = progress / ENTER;
+    return { at: mix(PARKED, BEFORE, ease(through(out, [GROW[0], 1]))), ink: 0, out };
+  }
+  const writing = (progress - ENTER) / (1 - ENTER);
+  if (writing <= APPROACH) return { at: mix(BEFORE, LETTER[0], ease(writing / APPROACH)), ink: 0, out: 1 };
+  if (writing >= 1 - LEAVE) return { at: mix(LETTER[4], AFTER, ease((writing - 1 + LEAVE) / LEAVE)), ink: 1, out: 1 };
+  const ink = (writing - APPROACH) / (1 - APPROACH - LEAVE);
   let left = ink * written;
   const stroke = strokes.findIndex((length) => (left <= length ? true : ((left -= length), false)));
-  return { at: mix(LETTER[stroke], LETTER[stroke + 1], left / strokes[stroke]), ink };
+  return { at: mix(LETTER[stroke], LETTER[stroke + 1], left / strokes[stroke]), ink, out: 1 };
 }
 
 // An arc about a centre, between two angles in degrees, measured anticlockwise from the right.
@@ -55,12 +79,21 @@ const letter = `M${LETTER.map((point) => onSheet(point).join(" ")).join("L")}`;
 const ticks = [50, 100, 150, 200];
 
 /**
- * The robotic arm as a working drawing. The scene's scroll moves its gripper through the letter M,
+ * The robotic arm as a working drawing. It starts small, in the window of its simulator. The
+ * scene's scroll brings it out of that onto a bench, then moves its gripper through the letter M:
  * the same equations as the real arm turn that into two joint angles, and the drawing shows them.
  * A mouse over the sheet takes the gripper instead.
  */
 export function Blueprint({ progress, className }: { progress: MotionValue<number>; className?: string }) {
   const sheet = useRef<SVGSVGElement>(null);
+  const screen = useRef<SVGGElement>(null);
+  const body = useRef<SVGGElement>(null);
+  const axes = useRef<SVGGElement>(null);
+  const scale = useRef<SVGGElement>(null);
+  const far = useRef<SVGPathElement>(null);
+  const near = useRef<SVGPathElement>(null);
+  const notes = useRef<SVGGElement>(null);
+  const carried = useRef<SVGPathElement>(null);
   const upper = useRef<SVGGElement>(null);
   const fore = useRef<SVGGElement>(null);
   const trail = useRef<SVGPathElement>(null);
@@ -83,8 +116,36 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
     let steer = 0;
     let last = 0;
     let frame = 0;
+    let shown = NaN;
 
-    const draw = (ink: number) => {
+    // How far out of its screen the arm is: its size, and how much of the bench is drawn under it.
+    const stage = (out: number) => {
+      if (out === shown) return;
+      shown = out;
+      const size = SMALL + (1 - SMALL) * ease(through(out, GROW));
+      body.current?.setAttribute("transform", `translate(${(SHOULDER.x * (1 - size)).toFixed(2)} ${(SHOULDER.y * (1 - size)).toFixed(2)}) scale(${size.toFixed(4)})`);
+      const fade = (el: Element | null, opacity: number) => {
+        el?.setAttribute("opacity", opacity.toFixed(3));
+        el?.setAttribute("visibility", opacity > 0 ? "visible" : "hidden");
+      };
+      fade(screen.current, 1 - through(out, FADE));
+      const ruled = ease(through(out, RULE));
+      axes.current?.querySelectorAll("path").forEach((line) => (line.style.strokeDashoffset = String(1 - ruled)));
+      fade(axes.current, ruled > 0 ? 1 : 0);
+      fade(scale.current, through(out, [RULE[0] + 0.24, RULE[1] + 0.1]));
+      const swept = ease(through(out, SWEEP));
+      far.current?.setAttribute("d", arc(SHOULDER.x, SHOULDER.y, FARTHEST * UNIT, -2, -2 + 106 * swept));
+      near.current?.setAttribute("d", arc(SHOULDER.x, SHOULDER.y, NEAREST * UNIT, 0, 180 * swept));
+      fade(far.current, swept > 0 ? 1 : 0);
+      fade(near.current, swept > 0 ? 1 : 0);
+      const noted = through(out, NOTE);
+      fade(notes.current, noted);
+      fade(carried.current, noted);
+      if (readout.current) readout.current.style.opacity = noted.toFixed(3);
+    };
+
+    const draw = (ink: number, out: number) => {
+      stage(out);
       const { t1, t2 } = solveIK(at[0], at[1]);
       const elbow = onSheet([L1 * Math.cos(t1 * RAD), L1 * Math.sin(t1 * RAD)]);
       const reach: Point = [
@@ -116,18 +177,24 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
     const tick = (now: number) => {
       const step = Math.min(now - last, 50);
       last = now;
-      const { at: goal, ink } = scripted();
-      steer += ((mouse ? 1 : 0) - steer) * (1 - Math.exp(-step / 140));
-      const want = mouse ? mix(goal, mouse, steer) : mix(goal, at, steer);
+      const { at: goal, ink, out } = scripted();
+      // The arm can't be steered until it is out of its screen.
+      const held = out < 1 ? null : mouse;
+      steer += ((held ? 1 : 0) - steer) * (1 - Math.exp(-step / 140));
+      const want = held ? mix(goal, held, steer) : mix(goal, at, steer);
       const k = 1 - Math.exp(-step / 70);
       at = [at[0] + (want[0] - at[0]) * k, at[1] + (want[1] - at[1]) * k];
-      const settled = !mouse && steer < 0.002 && Math.hypot(want[0] - at[0], want[1] - at[1]) < 0.05;
+      const settled = !held && steer < 0.002 && Math.hypot(want[0] - at[0], want[1] - at[1]) < 0.05;
       if (settled) at = goal;
-      draw(ink);
+      draw(ink, out);
       frame = settled ? 0 : requestAnimationFrame(tick);
     };
+    const show = () => {
+      const { ink, out } = scripted();
+      draw(ink, out);
+    };
     const wake = () => {
-      if (reduced) return draw(scripted().ink);
+      if (reduced) return show();
       if (frame) return;
       last = performance.now();
       frame = requestAnimationFrame(tick);
@@ -146,7 +213,7 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
       wake();
     };
 
-    draw(scripted().ink);
+    show();
     const unsubscribe = progress.on("change", wake);
     svg.addEventListener("pointermove", onMove);
     svg.addEventListener("pointerleave", onLeave);
@@ -167,7 +234,7 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
         ref={sheet}
         viewBox={`0 0 ${VIEW.w} ${VIEW.h}`}
         role="img"
-        aria-label="Drawing of a two-joint robotic arm writing the letter M, with its joint angles marked"
+        aria-label="Drawing of a two-joint robotic arm that climbs out of a simulator window and writes the letter M, with its joint angles marked"
         className="block min-h-0 w-full flex-1 overflow-visible"
         fill="none"
         stroke="#fff"
@@ -176,32 +243,73 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
         strokeLinejoin="round"
       >
         {/* The bench, the two axes it is measured along, and how far the arm can and can't reach. */}
-        <g strokeWidth={1.5} strokeOpacity={0.55}>
-          <path d={`M28 ${SHOULDER.y}H${VIEW.w - 12}M${SHOULDER.x} ${SHOULDER.y}V14`} />
-          {ticks.map((mm) => (
-            <path key={mm} d={`M${SHOULDER.x + mm * UNIT} ${SHOULDER.y}v7M${SHOULDER.x} ${SHOULDER.y - mm * UNIT}h-7`} />
-          ))}
-          <path strokeDasharray="2 7" d={arc(SHOULDER.x, SHOULDER.y, FARTHEST * UNIT, -2, 104)} />
-          <path strokeDasharray="2 7" d={arc(SHOULDER.x, SHOULDER.y, NEAREST * UNIT, 0, 180)} />
+        <g ref={axes} strokeWidth={1.5} strokeOpacity={0.55}>
+          <path pathLength={1} strokeDasharray="1 1" d={`M${SHOULDER.x} ${SHOULDER.y}H${VIEW.w - 12}`} />
+          <path pathLength={1} strokeDasharray="1 1" d={`M${SHOULDER.x} ${SHOULDER.y}H28`} />
+          <path pathLength={1} strokeDasharray="1 1" d={`M${SHOULDER.x} ${SHOULDER.y}V14`} />
         </g>
-        <g className="font-mono" fill="#fff" fillOpacity={0.7} stroke="none" fontSize={11}>
-          {ticks.map((mm) => (
-            <text key={mm} x={SHOULDER.x + mm * UNIT} y={SHOULDER.y + 23} textAnchor="middle">
-              {mm}
+        <g strokeWidth={1.5} strokeOpacity={0.55} strokeDasharray="2 7">
+          <path ref={far} d={arc(SHOULDER.x, SHOULDER.y, FARTHEST * UNIT, -2, 104)} />
+          <path ref={near} d={arc(SHOULDER.x, SHOULDER.y, NEAREST * UNIT, 0, 180)} />
+        </g>
+        <g ref={scale}>
+          <g strokeWidth={1.5} strokeOpacity={0.55}>
+            {ticks.map((mm) => (
+              <path key={mm} d={`M${SHOULDER.x + mm * UNIT} ${SHOULDER.y}v7M${SHOULDER.x} ${SHOULDER.y - mm * UNIT}h-7`} />
+            ))}
+          </g>
+          <g className="font-mono" fill="#fff" fillOpacity={0.7} stroke="none" fontSize={11}>
+            {ticks.map((mm) => (
+              <text key={mm} x={SHOULDER.x + mm * UNIT} y={SHOULDER.y + 23} textAnchor="middle">
+                {mm}
+              </text>
+            ))}
+            {ticks.map((mm) => (
+              <text key={mm} x={SHOULDER.x - 13} y={SHOULDER.y - mm * UNIT + 4} textAnchor="end">
+                {mm}
+              </text>
+            ))}
+            <text x={VIEW.w - 12} y={SHOULDER.y + 23} textAnchor="end">
+              mm
             </text>
-          ))}
-          {ticks.map((mm) => (
-            <text key={mm} x={SHOULDER.x - 13} y={SHOULDER.y - mm * UNIT + 4} textAnchor="end">
-              {mm}
-            </text>
-          ))}
-          <text x={VIEW.w - 12} y={SHOULDER.y + 23} textAnchor="end">
-            mm
-          </text>
+          </g>
         </g>
 
-        {/* The letter: faint where it is planned, solid where it is written. */}
-        <path d={letter} strokeOpacity={0.4} strokeDasharray="1 8" />
+        {/* The screen the arm starts on: a window of its simulator, with a light to say it is running. */}
+        <g ref={screen} opacity={0} visibility="hidden">
+          <rect x={SCREEN.x} y={SCREEN.y} width={SCREEN.w} height={SCREEN.h} rx={9} fill="rgb(9 16 92 / 0.45)" />
+          <path d={`M${SCREEN.x} ${SCREEN.y + SCREEN.bar}h${SCREEN.w}`} strokeWidth={1.5} />
+          <path d={`M${SCREEN.x + 14} ${SHOULDER.y}H${SCREEN.x + SCREEN.w - 14}`} strokeWidth={1} strokeOpacity={0.5} />
+          {[0, 1, 2].map((i) => (
+            <circle key={i} cx={SCREEN.x + 14 + i * 10} cy={SCREEN.y + SCREEN.bar / 2} r={2.5} fill="#fff" stroke="none" />
+          ))}
+          <text
+            className="font-mono"
+            x={SCREEN.x + SCREEN.w - 24}
+            y={SCREEN.y + SCREEN.bar / 2 + 3.5}
+            textAnchor="end"
+            fontSize={9.5}
+            letterSpacing="0.14em"
+            fill="#fff"
+            stroke="none"
+          >
+            SIMULATOR
+          </text>
+          <circle className="running" cx={SCREEN.x + SCREEN.w - 13} cy={SCREEN.y + SCREEN.bar / 2} r={3} fill="var(--marigold)" stroke="none" />
+        </g>
+
+        {/* The letter, faint where it is planned. Where the gripper is, dropped onto each axis, and the two angles that put it there. */}
+        <g ref={notes}>
+          <path d={letter} strokeOpacity={0.4} strokeDasharray="1 8" />
+          <path ref={drops} strokeWidth={1.5} strokeDasharray="5 6" strokeOpacity={0.7} d={`M${SHOULDER.x} ${restY}H${restX}V${SHOULDER.y}`} />
+          <path ref={first} stroke="var(--marigold)" d={arc(SHOULDER.x, SHOULDER.y, 58, 0, rest.t1)} />
+          <path ref={second} stroke="var(--marigold)" />
+          <g className="font-mono" fill="var(--marigold)" stroke="none" fontSize={15} fontWeight={600} textAnchor="middle">
+            <text ref={firstName}>θ₁</text>
+            <text ref={secondName}>θ₂</text>
+          </g>
+        </g>
+        {/* And solid where it is written. */}
         <path
           ref={trail}
           d={letter}
@@ -213,30 +321,24 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
           style={{ strokeDashoffset: 0 }}
         />
 
-        {/* Where the gripper is, dropped onto each axis, and the two angles that put it there. */}
-        <path ref={drops} strokeWidth={1.5} strokeDasharray="5 6" strokeOpacity={0.7} d={`M${SHOULDER.x} ${restY}H${restX}V${SHOULDER.y}`} />
-        <path ref={first} stroke="var(--marigold)" d={arc(SHOULDER.x, SHOULDER.y, 58, 0, rest.t1)} />
-        <path ref={second} stroke="var(--marigold)" />
-        <g className="font-mono" fill="var(--marigold)" stroke="none" fontSize={15} fontWeight={600} textAnchor="middle">
-          <text ref={firstName}>θ₁</text>
-          <text ref={secondName}>θ₂</text>
-        </g>
-
-        <path d={`M${SHOULDER.x - 46} ${SHOULDER.y + 40}L${SHOULDER.x - 28} ${SHOULDER.y}H${SHOULDER.x + 28}L${SHOULDER.x + 46} ${SHOULDER.y + 40}Z`} fill="var(--blue)" />
-        <g ref={upper} transform={`translate(${SHOULDER.x} ${SHOULDER.y}) rotate(${-rest.t1})`}>
-          {/* Carried on past the elbow, the upper arm's line is what the second angle is measured from. */}
-          <path d={`M${L1 * UNIT} 0h78`} strokeWidth={1.5} strokeDasharray="5 6" strokeOpacity={0.7} />
-          <path d={`M0 -17L${L1 * UNIT} -12V12L0 17Z`} fill="var(--blue)" />
-          <g ref={fore} transform={`translate(${L1 * UNIT} 0) rotate(${-rest.t2})`}>
-            <path d={`M0 -12L${L2 * UNIT - 22} -7V7L0 12Z`} fill="var(--blue)" />
-            <path d={`M${L2 * UNIT - 22} -12V12M${L2 * UNIT - 22} -10L${L2 * UNIT - 8} -16L${L2 * UNIT + 4} -8M${L2 * UNIT - 22} 10L${L2 * UNIT - 8} 16L${L2 * UNIT + 4} 8`} strokeWidth={3.5} />
-            <circle r={13} fill="var(--marigold)" stroke="var(--ink)" />
-            <circle r={3} fill="var(--ink)" stroke="none" />
+        {/* The arm itself, which is all of the drawing that changes size. */}
+        <g ref={body}>
+          <path d={`M${SHOULDER.x - 46} ${SHOULDER.y + 40}L${SHOULDER.x - 28} ${SHOULDER.y}H${SHOULDER.x + 28}L${SHOULDER.x + 46} ${SHOULDER.y + 40}Z`} fill="var(--blue)" />
+          <g ref={upper} transform={`translate(${SHOULDER.x} ${SHOULDER.y}) rotate(${-rest.t1})`}>
+            {/* Carried on past the elbow, the upper arm's line is what the second angle is measured from. */}
+            <path ref={carried} d={`M${L1 * UNIT} 0h78`} strokeWidth={1.5} strokeDasharray="5 6" strokeOpacity={0.7} />
+            <path d={`M0 -17L${L1 * UNIT} -12V12L0 17Z`} fill="var(--blue)" />
+            <g ref={fore} transform={`translate(${L1 * UNIT} 0) rotate(${-rest.t2})`}>
+              <path d={`M0 -12L${L2 * UNIT - 22} -7V7L0 12Z`} fill="var(--blue)" />
+              <path d={`M${L2 * UNIT - 22} -12V12M${L2 * UNIT - 22} -10L${L2 * UNIT - 8} -16L${L2 * UNIT + 4} -8M${L2 * UNIT - 22} 10L${L2 * UNIT - 8} 16L${L2 * UNIT + 4} 8`} strokeWidth={3.5} />
+              <circle r={13} fill="var(--marigold)" stroke="var(--ink)" />
+              <circle r={3} fill="var(--ink)" stroke="none" />
+            </g>
+            <circle r={18} fill="var(--marigold)" stroke="var(--ink)" />
+            <circle r={4} fill="var(--ink)" stroke="none" />
           </g>
-          <circle r={18} fill="var(--marigold)" stroke="var(--ink)" />
-          <circle r={4} fill="var(--ink)" stroke="none" />
+          <circle ref={tip} cx={restX} cy={restY} r={5} fill="#fff" stroke="var(--ink)" strokeWidth={1.5} />
         </g>
-        <circle ref={tip} cx={restX} cy={restY} r={5} fill="#fff" stroke="var(--ink)" strokeWidth={1.5} />
       </svg>
 
       {/* A strip under a small drawing. Over a big one, a box in the corner the arm can't reach. */}
