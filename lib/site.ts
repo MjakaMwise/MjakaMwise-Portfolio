@@ -24,8 +24,33 @@ export const links = {
   whatsapp: "", // e.g. https://wa.me/2547XXXXXXXX
 };
 
+/**
+ * The cover's line, "I build web apps, 3D scenes and the occasional robot", is also the contents
+ * page of the work: it comes round three times, and each time one phrase of it is lit.
+ */
+export const acts = {
+  web: {
+    phrase: "web apps",
+    title: "Web apps",
+    lead: "It started with web pages. These three are about everyday life in Kenya: who governs you, where students learn science, and how a family pays for care.",
+  },
+  space: {
+    phrase: "3D scenes",
+    title: "3D scenes",
+    lead: "Then I wanted the screen to have depth.",
+  },
+  robot: {
+    phrase: "the occasional robot",
+    title: "The occasional robot",
+    lead: "And then the code left the screen.",
+  },
+};
+
+export type Act = keyof typeof acts;
+
 export type Project = {
   id: string;
+  act: Act;
   title: string;
   summary: string;
   tech: string[];
@@ -40,6 +65,7 @@ export type Project = {
 export const projects: Project[] = [
   {
     id: "fahamu-kenya",
+    act: "web",
     title: "Fahamu Kenya",
     summary:
       "Who governs you, and what are they paid? Fahamu maps Kenya’s government from the President to the village elder: all 47 counties, 349 MPs, official salary figures, the constitution, and a quiz to test what you learned.",
@@ -51,6 +77,7 @@ export const projects: Project[] = [
   },
   {
     id: "simlab-kenya",
+    act: "web",
     title: "SIM-Lab Kenya",
     summary:
       "The website for a Mombasa science lab that gets students out of the textbook and into hands-on STEM programmes.",
@@ -62,6 +89,7 @@ export const projects: Project[] = [
   },
   {
     id: "afya-pochi",
+    act: "web",
     title: "Afya Pochi",
     summary:
       "An interactive prototype where families earn points for vaccines and check-ups, then spend them on healthcare. Parents and clinic staff each get their own portal.",
@@ -74,6 +102,7 @@ export const projects: Project[] = [
   },
   {
     id: "robotic-arm",
+    act: "robot",
     title: "Robotic arm",
     summary:
       "Give it a point in space and it works out the joint angles to get there. Arduino firmware for a two-joint arm, plus a simulator that runs in the browser.",
@@ -84,6 +113,7 @@ export const projects: Project[] = [
   },
   {
     id: "smart-home",
+    act: "space",
     title: "3D smart home",
     summary:
       "A living room you control from your phone. Draw the curtains, spin the fan or kill the lights, and the 3D scene on your computer follows in real time.",
@@ -94,8 +124,33 @@ export const projects: Project[] = [
   },
 ];
 
+/** What the page says once the portrait has come apart. */
+export const origin = {
+  // One entry to a line.
+  statement: ["I like", "knowing how", "things work"],
+  story:
+    "I’m a self-taught developer. Curiosity took me from web pages to robotics, 3D printing and interfaces you control with your hands, and I still move between the screen and the workbench.",
+};
+
+/** The stack, from the top layer down. */
 export const toolkit = [
   { area: "On the web", tools: "React, Next.js, TypeScript, Tailwind CSS, Three.js" },
   { area: "Behind it", tools: "Node, Express, PostgreSQL, Firebase" },
   { area: "On the bench", tools: "Arduino, C++, Python, MediaPipe, 3D printing" },
+];
+
+export const community = {
+  story: "I’ve volunteered with three organisations, building things for them and teaching digital literacy along the way.",
+  places: ["Hatua Network", "IOMe Innovation Hub", "Swahilipot Hub Foundation"],
+};
+
+/** The stops along the page, in order. Each id is an element's. */
+export const chapters = [
+  { id: "top", label: "Hello" },
+  { id: "story", label: "Why" },
+  { id: "web", label: "Web apps" },
+  { id: "space", label: "3D scenes" },
+  { id: "robot", label: "Robots" },
+  { id: "about", label: "Toolkit" },
+  { id: "contact", label: "Contact" },
 ];

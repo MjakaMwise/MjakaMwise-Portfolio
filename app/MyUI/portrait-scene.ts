@@ -22,13 +22,17 @@ export type PortraitScene = {
    * Draw the dots with the bust turned by these angles, in radians, as they are at this time, in
    * seconds. Life is how much they breathe: at 0 they hold still, and turned by nothing, with no
    * ripple passing and nothing pressing, that is exactly the static picture.
+   *
+   * Apart takes the bust to pieces. From 0 its dots leave, the edges first and the face last, and
+   * fly to places in a lattice that fills the canvas. Then they grow, from the bust outwards, until
+   * at 1 they have run together and the canvas is solid ink.
    */
-  render(view: { yaw: number; pitch: number; time: number; life: number }): void;
+  render(view: { yaw: number; pitch: number; time: number; life: number; apart: number }): void;
   /** Press on the dots at a point, given as fractions across and down the picture. Strength 0 lets go. */
   press(x: number, y: number, strength: number): void;
   /** Send a ring out through the dots from a point, starting at this time. */
   ripple(x: number, y: number, strength: number, time: number): void;
-  /** Call when the canvas or its parent box may have moved or changed size. */
+  /** Call when the canvas or the picture's box may have changed while nothing is being drawn. */
   resize(): void;
   dispose(): void;
 };
@@ -40,6 +44,8 @@ export type PortraitLook = {
   distance: number;
   /** The point the bust turns about: across and down the picture (0 to 1), then its depth (0 far, 1 near). */
   pivot: [number, number, number];
+  /** Where the face is, across and down the picture. It is the last part to come apart. */
+  face: [number, number];
   ink: string;
   /** The colour of the page. The bust is filled with it behind the dots, so nothing shows through the gaps. */
   paper: string;
@@ -60,6 +66,7 @@ export const defaultLook: PortraitLook = {
   relief: 0.5,
   distance: 2.6,
   pivot: [0.45, 0.5, 0.35],
+  face: [0.45, 0.35],
   ink: "#15130f",
   paper: "#ffc400",
 };
@@ -97,6 +104,38 @@ const surface = /* glsl */ `
     float z = near * uRelief;
     return vec3(onPicture * (1.0 - z / uDistance), z) - uPivot;
   }
+
+  // Coming apart. Up to FLIGHT the dots are on their way to the lattice, setting off over the
+  // first STAGGER of that.
+  const float FLIGHT = 0.62;
+  const float STAGGER = 0.55;
+  uniform float uApart;
+  uniform vec2 uFace;               // in cells from the picture's bottom left
+  uniform float uFar;               // the farthest cell from there
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 corner = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(corner), hash(corner + vec2(1.0, 0.0)), f.x),
+      mix(hash(corner + vec2(0.0, 1.0)), hash(corner + vec2(1.0, 1.0)), f.x),
+      f.y
+    );
+  }
+
+  // How far the dot of a cell has got on its way to the lattice, from 0 to 1. The edges of the
+  // bust leave first and the face last, in patches rather than a clean line.
+  float gone(vec2 cell) {
+    float fromFace = min(distance(cell, uFace) / uFar, 1.0);
+    float turn = 0.55 * (1.0 - fromFace) + 0.45 * noise(cell * 0.12);
+    float t = clamp((uApart / FLIGHT - STAGGER * turn) / (1.0 - STAGGER), 0.0, 1.0);
+    return t * t * t * (t * (6.0 * t - 15.0) + 10.0);
+  }
 `;
 
 // Lengths are in cells of the dot grid, times in seconds.
@@ -115,8 +154,17 @@ const vertexShader = /* glsl */ `
   const float PRESS_DIP = 0.6;      // dots under the pointer shrink by this much
   const float PRESS_RIM = 0.06;     // those around it grow by this much
   const float PRESS_PART = 0.45;    // and they step aside this far
+  const float SWELL = 0.52;         // how far apart the bust is when the lattice starts to grow
+  const float FRONT = 0.8;          // width of the growing front, as a share of the canvas
+  const float LATTICE_DOT = 0.42;   // a dot in the lattice, in places, before it grows
+  const float LATTICE_FULL = 1.62;  // and once it has run into its neighbours
+  const float ARC = 0.22;           // how far a dot swings out on its way, as a share of the way
 
   attribute vec2 cell;              // column, and row counted up from the picture's bottom edge
+  attribute vec2 fate;              // its place in the lattice, and a number of its own from 0 to 1
+  uniform vec4 uLattice;            // places across and down the canvas, then the size of one, px
+  uniform vec2 uSource;             // where the growing spreads from, px
+  uniform float uReach;             // the farthest corner of the canvas from there, px
   uniform vec2 uViewport;           // the drawing buffer, px
   uniform vec2 uOrigin;             // the picture's bottom left corner in it, px
   uniform float uCell;              // size of a cell in it, px
@@ -175,15 +223,38 @@ const vertexShader = /* glsl */ `
     size *= max(1.0 + swell, 0.0);
     spot += push;
 
-    vRadius = 0.5 * size * uCell;
+    // Coming apart: the dot leaves for its place in the lattice, swinging out a little on the way.
+    float away = gone(cell);
+    float seat = mod(fate.x, uLattice.x * uLattice.y);
+    float line = floor((seat + 0.5) / uLattice.x);
+    vec2 slot = (vec2(seat - line * uLattice.x, line) + 0.5) * uLattice.zw;
+    vec2 home = uOrigin + spot * uCell;
+    vec2 way = slot - home;
+    vec2 at = home + way * away + vec2(-way.y, way.x) * ((fate.y - 0.5) * ARC * sin(3.14159 * away));
+
+    // There, the dots grow in a front that spreads from the bust, and the same slow waves cross them.
+    float front = clamp((uApart - SWELL) / (1.0 - SWELL), 0.0, 1.0) * (1.0 + FRONT);
+    float grown = smoothstep(0.0, 1.0, (front - distance(slot, uSource) / uReach) / FRONT);
+    vec2 latticePhase = vec2(dot(slot / uLattice.zw, WAVE_A), dot(slot / uLattice.zw, WAVE_B)) * 2.0 - uWaves;
+    float latticeSize = mix(LATTICE_DOT * (1.0 + 1.5 * BREATHE * dot(wave, sin(latticePhase))), LATTICE_FULL, grown);
+    float diameter = mix(size * uCell, latticeSize * max(uLattice.z, uLattice.w), away);
+    // A cell with no dot has one appear in its place in the lattice, to fill it.
+    if (texel.r <= 0.0) {
+      at = slot;
+      diameter *= smoothstep(0.55, 1.0, away);
+    }
+    // In the lattice the dots face the viewer, whichever way the bust is turned.
+    tilt = mat2(mix(tilt[0], vec2(1.0, 0.0), away), mix(tilt[1], vec2(0.0, 1.0), away));
+
+    vRadius = 0.5 * diameter;
     mat2 flatten = inverse(tilt);
     vFlatten = vec4(flatten[0], flatten[1]);
     // The square has to hold the whole ellipse, and a pixel of soft edge.
     vec2 reach = vec2(length(vec2(tilt[0].x, tilt[1].x)), length(vec2(tilt[0].y, tilt[1].y)));
     vOffset = position.xy * (vRadius * reach + 1.0);
-    gl_Position = vec4((uOrigin + spot * uCell + vOffset) / uViewport * 2.0 - 1.0, 0.0, 1.0);
-    // A cell with no dot goes nowhere.
-    if (texel.r <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+    gl_Position = vec4((at + vOffset) / uViewport * 2.0 - 1.0, 0.0, 1.0);
+    // No dot goes nowhere.
+    if (diameter <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
   }
 `;
 
@@ -220,23 +291,22 @@ const sheetVertexShader = /* glsl */ `
   uniform vec2 uFirst;              // the sheet's first column and row
   uniform vec2 uSpan;               // and how many of each it spans
   varying vec2 vAddress;
-  varying float vColumn;
+  varying vec2 vCell;
   ${surface}
 
   void main() {
     vec2 cell = uFirst + uv * uSpan;
     vAddress = address(cell);
-    vColumn = cell.x;
+    vCell = cell;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(place(cell, lookup(cell).g), 1.0);
   }
 `;
 
 const sheetFragmentShader = /* glsl */ `
-  uniform sampler2D uDots;
-  uniform vec2 uGrid;
   uniform vec3 uPaper;
   varying vec2 vAddress;
-  varying float vColumn;
+  varying vec2 vCell;
+  ${surface}
 
   void main() {
     // Blue fades from 1 inside the person to 0 outside. Halfway is the outline, softened by a pixel.
@@ -244,21 +314,34 @@ const sheetFragmentShader = /* glsl */ `
     float soft = max(fwidth(cover), 0.001);
     float alpha = smoothstep(0.5 - soft, 0.5 + soft, cover);
     // The picture ends half a cell past its first and last columns.
-    alpha *= step(-0.5, vColumn) * step(vColumn, uGrid.x - 0.5);
+    alpha *= step(-0.5, vCell.x) * step(vCell.x, uGrid.x - 0.5);
+    // Where the dots have left, the sheet goes with them.
+    alpha *= 1.0 - smoothstep(0.0, 0.3, gone(vCell));
     if (alpha <= 0.0) discard;
     gl_FragColor = vec4(uPaper * alpha, alpha);
   }
 `;
 
+// A small generator of numbers from 0 to 1, the same every time, so the dots always fly the same way.
+function sequence(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
 /**
- * The picture sits where the canvas's parent box is. Make the canvas bigger than that box to give
- * the bust room to turn into.
+ * The picture sits where the given box is, which the canvas has to take in. Whatever else the
+ * canvas covers is room for the bust to turn into, and for its dots to spread over.
  */
 export async function createPortraitScene(
   canvas: HTMLCanvasElement,
+  picture: HTMLElement,
   { dots, aspect, look }: PortraitOptions,
 ): Promise<PortraitScene> {
-  const { relief, distance, pivot, ink, paper } = { ...defaultLook, ...look };
+  const { relief, distance, pivot, face, ink, paper } = { ...defaultLook, ...look };
   const data = await new TextureLoader().loadAsync(dots);
   // Read at a cell's centre this gives the cell as it is; in between, a blend, which the sheet's outline wants.
   data.minFilter = data.magFilter = LinearFilter;
@@ -267,24 +350,37 @@ export async function createPortraitScene(
   const rows: number = data.image.height;
   const pitch = aspect / columns;
 
-  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
+  // The shaders soften their own edges and nothing is sorted by depth, so the canvas, which can be
+  // the size of the window, needs neither of the buffers that would do those.
+  const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: false, depth: false, stencil: false });
   const fov = (2 * Math.atan(0.5 / distance) * 180) / Math.PI;
   const camera = new PerspectiveCamera(fov, aspect, distance - relief - 0.5, distance + 1);
   camera.position.z = distance;
 
   // One small square for every cell, the skirt's included. The shader makes each one a dot.
   const below = Math.ceil(SKIRT / pitch);
-  const cells = new Float32Array(columns * (rows + below) * 2);
-  for (let i = 0; i < cells.length / 2; i++) {
+  const count = columns * (rows + below);
+  const cells = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) {
     cells[2 * i] = i % columns;
     cells[2 * i + 1] = Math.floor(i / columns) - below;
   }
+  // Each dot is dealt a place in the lattice, so that leaving the bust they scatter over the whole canvas.
+  const random = sequence(columns * rows);
+  const fates = new Float32Array(count * 2);
+  for (let i = 0; i < count; i++) fates[2 * i] = i;
+  for (let i = count - 1; i > 0; i--) {
+    const j = Math.floor(random() * (i + 1));
+    [fates[2 * i], fates[2 * j]] = [fates[2 * j], fates[2 * i]];
+  }
+  for (let i = 0; i < count; i++) fates[2 * i + 1] = random();
   const square = new PlaneGeometry(2, 2);
   const geometry = new InstancedBufferGeometry();
   geometry.index = square.index;
   geometry.setAttribute("position", square.getAttribute("position"));
   geometry.setAttribute("cell", new InstancedBufferAttribute(cells, 2));
-  geometry.instanceCount = cells.length / 2;
+  geometry.setAttribute("fate", new InstancedBufferAttribute(fates, 2));
+  geometry.instanceCount = count;
 
   const centre = new Vector3((pivot[0] - 0.5) * aspect, 0.5 - pivot[1], pivot[2] * relief);
   // The shaders write colours as they are, so hand them over as written rather than linearised.
@@ -300,6 +396,9 @@ export async function createPortraitScene(
     uRelief: { value: relief },
     uDistance: { value: distance },
     uPivot: { value: centre },
+    uApart: { value: 0 },
+    uFace: { value: new Vector2() },
+    uFar: { value: 1 },
   };
   const uniforms = {
     ...shape,
@@ -312,6 +411,9 @@ export async function createPortraitScene(
     // A new Vector4 ends in 1, which here would be a ripple at full strength.
     uRipples: { value: Array.from({ length: RIPPLES }, () => new Vector4(0, 0, 0, 0)) },
     uInk: { value: raw(ink) },
+    uLattice: { value: new Vector4(1, 1, 1, 1) },
+    uSource: { value: new Vector2() },
+    uReach: { value: 1 },
   };
   // Both layers are painted straight onto the page, the sheet first, with no depth to sort out.
   const flat = { transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false };
@@ -345,38 +447,77 @@ export async function createPortraitScene(
   const draw = () => renderer.render(scene, camera);
   // Fractions across and down the picture, to cells from its bottom left.
   const toCells = (x: number, y: number) => [x * columns, ((1 - y) * columns) / aspect] as const;
+  shape.uFace.value.set(...toCells(face[0], face[1]));
+  shape.uFar.value = Math.max(
+    ...[0, columns].flatMap((x) => [-below, rows].map((y) => Math.hypot(x - shape.uFace.value.x, y - shape.uFace.value.y))),
+  );
   const started = new Array<number>(RIPPLES).fill(0);
   let next = 0;
 
-  const resize = () => {
-    const frame = canvas.parentElement?.getBoundingClientRect();
+  // The drawing as last fitted: the buffer's size, then the picture's edges in it.
+  const fitted = new Float64Array(6);
+  // Fits the drawing to the two boxes as they are now. Says whether anything had changed.
+  const fit = () => {
+    const frame = picture.getBoundingClientRect();
     const view = canvas.getBoundingClientRect();
-    if (!frame?.width || !view.width) return;
-    // Measure in pixels of the drawing buffer, on the grid the browser snaps both boxes to. Then
-    // the canvas is shown unscaled, and the dots land on the static picture exactly.
-    const scale = Math.min(window.devicePixelRatio, 2);
-    const px = (length: number) => Math.round(length * scale);
-    const [left, bottom] = [px(view.left), px(view.bottom)];
-    const [width, height] = [px(view.right) - left, bottom - px(view.top)];
-    const [across, down] = [px(frame.right) - px(frame.left), px(frame.bottom) - px(frame.top)];
+    if (!frame.width || !view.width) return false;
+
+    // The browser snaps every edge of both boxes to the screen's pixels, so measure on that grid:
+    // then the dots land on the static picture exactly. Each edge is snapped where it stands in the
+    // window, as the browser does it, because the gap between two edges can snap to a pixel more or
+    // less depending on where they are. The drawing buffer has a pixel for each of the screen's, up
+    // to two to a CSS pixel, and past that the same sums come out in fractions of its own.
+    const ratio = window.devicePixelRatio;
+    const snap = (edge: number) => Math.round(edge * ratio) / ratio;
+    const scale = Math.min(ratio, 2);
+    const [x, y] = [snap(view.left), snap(view.top)];
+    const [wide, high] = [snap(view.right) - x, snap(view.bottom) - y];
+    const [width, height] = [Math.round(wide * scale), Math.round(high * scale)];
+    const [sx, sy] = [width / wide, height / high];
+    const [left, right] = [(snap(frame.left) - x) * sx, (snap(frame.right) - x) * sx];
+    const [top, bottom] = [(snap(frame.top) - y) * sy, (snap(frame.bottom) - y) * sy];
+    const now = [width, height, left, top, right, bottom];
+    if (now.every((value, i) => Math.abs(value - fitted[i]) < 0.001)) return false;
+    fitted.set(now);
+
+    const [across, down] = [right - left, bottom - top];
     if (canvas.width !== width || canvas.height !== height) renderer.setSize(width, height, false);
     // The camera frames the picture; the canvas shows that view plus whatever surrounds it.
-    camera.setViewOffset(across, down, left - px(frame.left), px(view.top) - px(frame.top), width, height);
+    camera.setViewOffset(across, down, -left, -top, width, height);
     uniforms.uViewport.value.set(width, height);
-    uniforms.uOrigin.value.set(px(frame.left) - left, bottom - px(frame.bottom));
+    uniforms.uOrigin.value.set(left, height - bottom);
     uniforms.uCell.value = across / columns;
-    draw();
+
+    // The lattice: square places, as small as the dots can fill, stretched a touch to end at the edges.
+    let size = Math.sqrt((width * height) / count);
+    const places = () => Math.ceil(width / size) * Math.ceil(height / size);
+    while (places() > count) size *= 1.01;
+    const [columnsOfPlaces, rowsOfPlaces] = [Math.ceil(width / size), Math.ceil(height / size)];
+    uniforms.uLattice.value.set(columnsOfPlaces, rowsOfPlaces, width / columnsOfPlaces, height / rowsOfPlaces);
+    const source = uniforms.uSource.value;
+    source.set(left + face[0] * across, height - bottom + (1 - face[1]) * down);
+    uniforms.uReach.value = Math.max(
+      ...[0, width].flatMap((x) => [0, height].map((y) => Math.hypot(x - source.x, y - source.y))),
+    );
+    return true;
   };
-  resize();
+  const resize = () => {
+    if (fit()) draw();
+  };
+  fit();
+  draw();
 
   return {
-    render({ yaw, pitch, time, life }) {
+    render({ yaw, pitch, time, life, apart }) {
+      // The picture can move without anything changing size, when the text above it reflows, say.
+      fit();
       bust.rotation.set(pitch, yaw, 0);
       // Ages and angles are worked out here, where numbers stay exact however long the page is open.
       const along = (rate: number) => (rate * time) % (2 * Math.PI);
       uniforms.uWaves.value.set(along(WAVE_RATES[0]), along(WAVE_RATES[1]));
       uniforms.uRipples.value.forEach((ripple, i) => (ripple.z = time - started[i]));
       uniforms.uLife.value = life;
+      shape.uApart.value = apart;
       draw();
     },
     press(x, y, strength) {

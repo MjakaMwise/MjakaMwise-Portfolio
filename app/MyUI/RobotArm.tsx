@@ -1,30 +1,11 @@
 "use client";
 import { useEffect, useRef } from "react";
+import { L1, L2, type Pose, solveIK } from "@/lib/arm";
 
-// Same link lengths (mm) and equations as robotic-arm-ik-arduino, using the
-// mirrored elbow so the arm bends away from the portrait.
-const L1 = 120;
-const L2 = 90;
 const SCALE = 1.9; // SVG units per mm
 const BASE = { x: 150, y: 548 };
 const VIEW = { w: 640, h: 600 };
 const FLOOR = 25; // lowest target height, mm
-const DEG = 180 / Math.PI;
-
-type Pose = { t1: number; t2: number };
-
-function solveIK(x: number, y: number): Pose {
-  const dist = Math.hypot(x, y) || 1;
-  const reach = Math.min(Math.max(dist, L1 - L2 + 25), L1 + L2 - 1);
-  x *= reach / dist;
-  y *= reach / dist;
-  const cos2 = Math.min(1, Math.max(-1, (reach * reach - L1 * L1 - L2 * L2) / (2 * L1 * L2)));
-  const sin2 = -Math.sqrt(1 - cos2 * cos2);
-  return {
-    t1: (Math.atan2(y, x) - Math.atan2(L2 * sin2, L1 + L2 * cos2)) * DEG,
-    t2: Math.atan2(sin2, cos2) * DEG,
-  };
-}
 
 const REST = solveIK(62, 172);
 const GREETING = [solveIK(-30, 165), solveIK(75, 125), solveIK(5, 195), REST];

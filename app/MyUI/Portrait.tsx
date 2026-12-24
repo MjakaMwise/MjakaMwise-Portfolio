@@ -1,9 +1,11 @@
 "use client";
+import { type MotionValue, useMotionValue, useMotionValueEvent } from "motion/react";
 import Image, { type StaticImageData } from "next/image";
-import { useEffect, useRef, useState } from "react";
+import { type FocusEvent, type RefObject, useEffect, useRef, useState } from "react";
 import data from "@/app/assets/Mash001-dots.png";
 import drawing from "@/app/assets/Mash001-dots.svg";
 import { site } from "@/lib/site";
+import { chapterTop, isStory } from "@/lib/story";
 import { cn } from "@/lib/utils";
 
 const still: StaticImageData = drawing;
@@ -21,33 +23,58 @@ const QUIET = 2500;
 const WAKE = { stretch: 0.12, gap: 240, strength: 0.5 };
 // Seconds for the dots to start breathing once they come alive.
 const WARM_UP = 1.2;
+// The bust comes apart with the scroll, which arrives in jolts. It follows this far behind, ms.
+const FOLLOW = 110;
 
 const smoothstep = (t: number) => {
   const c = Math.min(Math.max(t, 0), 1);
   return c * c * (3 - 2 * c);
 };
 
+export type PortraitHandle = {
+  picture: RefObject<HTMLImageElement | null>;
+  canvas: RefObject<HTMLCanvasElement | null>;
+  /** Whether the live dots have taken over from the still picture. */
+  live: boolean;
+  /** How far apart the bust is on screen right now, from 0 to 1. Follows what was asked for. */
+  shown: MotionValue<number>;
+};
+
 /**
  * The portrait as a bust made of dots. They breathe, rings run through them, they give way under
  * the pointer, and the bust turns to face it. Falls back to the same dots holding still.
+ *
+ * It is drawn in two parts, which the caller places: the picture, where the bust stands, and a
+ * canvas that takes the picture in. As a story, `apart` takes the bust to pieces: at 0 it is whole,
+ * and at 1 its dots have spread over the canvas and covered it in ink.
  */
-export function Portrait({ className }: { className?: string }) {
+export function usePortrait(apart?: MotionValue<number>): PortraitHandle {
+  const picture = useRef<HTMLImageElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
   const [live, setLive] = useState(false);
+  const shown = useMotionValue(0);
+
+  // Until the dots are live there is nothing to ease, so what's shown is what's asked for.
+  useEffect(() => {
+    if (!apart || live) return;
+    const follow = (value: number) => shown.set(isStory() ? value : 0);
+    follow(apart.get());
+    return apart.on("change", follow);
+  }, [apart, live, shown]);
 
   useEffect(() => {
     const el = canvas.current;
-    const frame = el?.parentElement;
+    const frame = picture.current;
     if (!el || !frame || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     let cancelled = false;
     let stop = () => {};
 
     const start = async () => {
       // Without WebGL there is no use fetching three.js, which is big and complains when it finds none.
-      if (!el.getContext("webgl2", { antialias: true })) return;
+      if (!el.getContext("webgl2", { antialias: false, depth: false, stencil: false })) return;
       const { createPortraitScene } = await import("./portrait-scene");
       if (cancelled) return;
-      const scene = await createPortraitScene(el, { dots: data.src, aspect: still.width / still.height });
+      const scene = await createPortraitScene(el, frame, { dots: data.src, aspect: still.width / still.height });
       if (cancelled) return scene.dispose();
 
       let yaw = 0;
@@ -65,6 +92,9 @@ export function Portrait({ className }: { className?: string }) {
       let moved = performance.now();
       let last = moved;
       let raf = 0;
+      const asked = () => (apart && isStory() ? Math.min(Math.max(apart.get(), 0), 1) : 0);
+      let spread = asked();
+      let drawn = -1;
 
       const onPointer = (e: PointerEvent) => {
         const box = frame.getBoundingClientRect();
@@ -116,12 +146,22 @@ export function Portrait({ className }: { className?: string }) {
           nextRing = time + 3.5 + 2.5 * Math.random();
         }
 
-        scene.render({ yaw, pitch, time, life: smoothstep(time / WARM_UP) });
+        const target = asked();
+        spread += (target - spread) * (1 - Math.exp(-step / FOLLOW));
+        if (Math.abs(target - spread) < 0.0005) spread = target;
+        shown.set(spread);
+        // Once the ink has covered the canvas, each frame is the same as the last.
+        if (spread < 1 || drawn < 1) scene.render({ yaw, pitch, time, life: smoothstep(time / WARM_UP), apart: spread });
+        drawn = spread;
         raf = requestAnimationFrame(tick);
       };
       const watcher = new IntersectionObserver(([entry]) => {
         cancelAnimationFrame(raf);
-        if (entry.isIntersecting) raf = requestAnimationFrame(tick);
+        if (!entry.isIntersecting) return;
+        // Coming back into view, the bust is as the scroll has it, with no catching up to do.
+        spread = asked();
+        last = performance.now();
+        raf = requestAnimationFrame(tick);
       });
       const sizer = new ResizeObserver(onResize);
       const onLost = () => {
@@ -144,8 +184,9 @@ export function Portrait({ className }: { className?: string }) {
       // The dots wake with a ring from the face. Until it sets off, they are the still picture exactly.
       scene.ripple(FACE.x, FACE.y, 1.2, 0.4);
       raf = requestAnimationFrame(tick);
-      watcher.observe(frame);
+      watcher.observe(el);
       sizer.observe(el);
+      sizer.observe(frame);
       window.addEventListener("pointermove", onPointer, { passive: true });
       window.addEventListener("pointerdown", onPointer, { passive: true });
       window.addEventListener("resize", onResize);
@@ -160,27 +201,56 @@ export function Portrait({ className }: { className?: string }) {
       cancelled = true;
       stop();
     };
-  }, []);
+  }, [apart, shown]);
 
+  return { picture, canvas, live, shown };
+}
+
+/**
+ * For what lies under the canvas, which the ink hides once the bust is more than half apart. Says
+ * whether it is hidden, when it shouldn't be clicked, and gives a handler for its onFocus: if the
+ * keyboard goes there all the same, the page scrolls to where the scene shows it.
+ */
+export function useCovered({ shown }: PortraitHandle, apart: MotionValue<number>) {
+  const [covered, setCovered] = useState(false);
+  useMotionValueEvent(shown, "change", (value) => setCovered(value > 0.5));
+  // This goes by the scroll and not by what is drawn, because off screen nothing is being drawn.
+  const uncover = (e: FocusEvent<HTMLElement>) => {
+    if (isStory() && apart.get() > 0.5) window.scrollTo({ top: chapterTop(e.currentTarget), behavior: "smooth" });
+  };
+  return { covered, uncover };
+}
+
+/** Where the bust stands, and the still picture of it. Pass `decorative` when the page has shown it already. */
+export function PortraitPicture({
+  portrait,
+  decorative,
+  className,
+}: {
+  portrait: PortraitHandle;
+  decorative?: boolean;
+  className?: string;
+}) {
   return (
-    <div className={className}>
-      <Image
-        src={still}
-        alt={`${site.name} winking with tongue out, drawn in dots`}
-        priority
-        unoptimized
-        className={cn("block w-full select-none", live && "opacity-0")}
-        draggable={false}
-      />
-      {/* Bigger than the picture on three sides, in whole pixels so the two line up exactly. */}
-      <canvas
-        ref={canvas}
-        aria-hidden="true"
-        className={cn(
-          "pointer-events-none absolute top-[-64px] left-[-112px] h-[calc(100%+64px)] w-[calc(100%+224px)]",
-          !live && "invisible",
-        )}
-      />
-    </div>
+    <Image
+      ref={portrait.picture}
+      src={still}
+      alt={decorative ? "" : `${site.name} winking with tongue out, drawn in dots`}
+      priority={!decorative}
+      unoptimized
+      className={cn("block w-full select-none", portrait.live && "opacity-0", className)}
+      draggable={false}
+    />
+  );
+}
+
+/** What the live dots are drawn on. Give it a box that takes in the picture, and all the dots may spread over. */
+export function PortraitCanvas({ portrait, className }: { portrait: PortraitHandle; className?: string }) {
+  return (
+    <canvas
+      ref={portrait.canvas}
+      aria-hidden="true"
+      className={cn("pointer-events-none absolute inset-0 size-full", !portrait.live && "invisible", className)}
+    />
   );
 }
