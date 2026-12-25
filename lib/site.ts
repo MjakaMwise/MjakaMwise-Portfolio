@@ -1,8 +1,12 @@
 import type { StaticImageData } from "next/image";
+import chemLab from "@/app/assets/builds/chem-lab.jpg";
+import president from "@/app/assets/builds/president.jpg";
+import snake from "@/app/assets/builds/snake.jpg";
+import study from "@/app/assets/builds/study.jpg";
 import afya from "@/app/assets/work/afya.jpg";
 import arm from "@/app/assets/work/arm.jpg";
 import fahamu from "@/app/assets/work/fahamu.jpg";
-import home from "@/app/assets/work/home.jpg";
+import home from "@/app/assets/work/home/open-day-still.jpg";
 import simlab from "@/app/assets/work/simlab.jpg";
 
 /** Everything personal on the site lives in this file. */
@@ -119,8 +123,117 @@ export const projects: Project[] = [
       "A living room you control from your phone. Draw the curtains, spin the fan or kill the lights, and the 3D scene on your computer follows in real time.",
     tech: ["Three.js", "Firebase", "JavaScript"],
     image: home,
-    alt: "3D living room with sofas, a dining table, a ceiling fan and curtains",
+    alt: "3D living room with marigold walls, a white sofa under a window with blue curtains, a blue rug, a ceiling fan and a lamp",
     code: "https://github.com/MjakaMwise/Smart-Home-Three-JS-Project",
+  },
+];
+
+/** The rest of the work: smaller builds, shown as a row of cards after the three acts. */
+export const bench = {
+  title: "Also on the bench",
+  lead: "Not everything fits in three acts. These are the smaller builds: a lab, two games, a study aid and a few tools.",
+};
+
+export type Build = {
+  id: string;
+  /** What sort of thing it is, in a word or two. */
+  kind: string;
+  title: string;
+  summary: string;
+  tech: string[];
+  /** A screenshot, or else the name of one of the drawings in BenchArt.tsx. */
+  image?: StaticImageData;
+  art?: "hand" | "arm" | "terminal";
+  alt: string;
+  /** The part of a screenshot to keep when its frame is too shallow for all of it. The top, if unsaid. */
+  keep?: "center";
+  /** Somewhere to try it, and what to call the link. */
+  live?: string;
+  liveLabel?: string;
+  code: string;
+};
+
+export const builds: Build[] = [
+  {
+    id: "chemistry-lab",
+    kind: "Web app",
+    title: "Virtual Chemistry Lab",
+    summary:
+      "A chemistry bench in the browser. Bring two reagents together and it shows what a real lab would: the equation, the pH, what you’d see and the safety warnings. It has guided experiments, timed challenges and a free sandbox.",
+    tech: ["React", "TypeScript", "Zustand", "PWA"],
+    image: chemLab,
+    keep: "center",
+    alt: "Virtual lab bench after mixing lead nitrate and potassium iodide: two beakers of products, with the equation and a pH gauge below them",
+    code: "https://github.com/MjakaMwise/SImlabVirtualLab",
+  },
+  {
+    id: "president-for-a-day",
+    kind: "Game",
+    title: "President for a Day",
+    summary:
+      "You run Kenya’s blue economy for a day. Twenty decisions about fishing, tourism, oil, plastic and coral reefs each move four meters: Economy, People, Health and Ecology. A card then explains what your choice does in the real world.",
+    tech: ["React", "TypeScript", "Vite", "Vitest"],
+    image: president,
+    alt: "The game’s first decision, about overfishing along the Mombasa coast, with three options and four meters",
+    code: "https://github.com/MjakaMwise/Blue-Economy-Presidential-Decision-Game",
+  },
+  {
+    id: "hand-mouse",
+    kind: "Computer vision",
+    title: "Hand-gesture mouse",
+    summary:
+      "Work your computer with a hand in front of the webcam: point to move, pinch to click, thumbs-up to scroll. Python with MediaPipe, plus a Rust version that needs no Python. It started from Harishkumar’s open-source Virtual-Mouse.",
+    tech: ["Python", "MediaPipe", "OpenCV", "Rust"],
+    art: "hand",
+    alt: "Drawing of a hand as the tracker sees it: 21 points joined by lines, with the index fingertip moving the pointer and a pinch making a click",
+    code: "https://github.com/MjakaMwise/Hand-Gesture-Mouse-Controller",
+  },
+  {
+    id: "bluetooth-arm",
+    kind: "Robot firmware",
+    title: "Bluetooth arm",
+    summary:
+      "The start of a plastic-sorting robot: ESP32 firmware for an arm with three joints and a gripper. Send it a point over Bluetooth and it works out the joint angles, then glides there.",
+    tech: ["ESP32", "C++", "Bluetooth", "Inverse kinematics"],
+    art: "arm",
+    alt: "Side view of a three-joint arm reaching the point it was sent, with the command and the angles the firmware works out",
+    code: "https://github.com/MjakaMwise/PLATIC-WASTE-SORTING-ROBOTIC-ARM",
+  },
+  {
+    id: "study-companion",
+    kind: "Study aid",
+    title: "IAR 600 Study Companion",
+    summary:
+      "Revision for an industrial automation and robotics course: 91 flashcards on a spaced-repetition schedule, quizzes, and a converter between decimal, binary and hexadecimal. Progress is kept in the browser.",
+    tech: ["React", "TypeScript", "Tailwind CSS"],
+    image: study,
+    alt: "Study dashboard showing flashcards mastered, quiz average, study time and the course modules",
+    code: "https://github.com/MjakaMwise/IAR",
+  },
+  {
+    id: "ssh-setup",
+    kind: "Command line",
+    title: "ssh-setup",
+    summary:
+      "A menu that sets up SSH keys from end to end: make a key on your computer, paste it on the server, and never edit authorized_keys by hand. It keeps a dated copy of the file before every change.",
+    tech: ["Bash", "OpenSSH"],
+    art: "terminal",
+    alt: "Terminal showing the tool’s client menu: generate a new SSH key, list existing keys, or go back",
+    code: "https://github.com/MjakaMwise/ssh-setup",
+  },
+  {
+    id: "snake",
+    kind: "Game",
+    title: "Snake",
+    summary:
+      "The classic, in plain HTML, CSS and JavaScript with nothing to install. It speeds up as the snake grows, keeps your best score, and takes swipes on a phone.",
+    tech: ["JavaScript", "Canvas", "CSS"],
+    image: snake,
+    keep: "center",
+    alt: "Snake game in play: a green snake eight squares long heading for a red square, with the score above the board",
+    live: "https://mjakamwise.github.io/VJSnake-Game/",
+    liveLabel: "Play it",
+    code: "https://github.com/MjakaMwise/VJSnake-Game",
   },
 ];
 
@@ -151,6 +264,7 @@ export const chapters = [
   { id: "web", label: "Web apps" },
   { id: "space", label: "3D scenes" },
   { id: "robot", label: "Robots" },
+  { id: "more", label: "More builds" },
   { id: "about", label: "Toolkit" },
   { id: "contact", label: "Contact" },
 ];

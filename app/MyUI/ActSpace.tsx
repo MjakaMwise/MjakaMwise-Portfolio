@@ -2,6 +2,7 @@
 import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
+import { roomShots, shotOf, stateInWords } from "@/lib/room-shots";
 import { projects } from "@/lib/site";
 import { isStory, onStoryChange } from "@/lib/story";
 import { cn } from "@/lib/utils";
@@ -18,14 +19,17 @@ const asks = [
   { name: "Spin fan", at: 0.55 },
   { name: "Kill lights", at: 0.68 },
 ];
-// From here to the end, the drawing gives way to a picture of the real room.
+// From here to the end, the drawing gives way to a picture of the real room. The pictures are
+// fetched a little before that, so the first is there when it is wanted.
 const REAL = 0.86;
+const NEAR = 0.6;
+const shotNames = Object.keys(roomShots);
 
 /**
  * The 3D scene. As a story its room is a drawing that starts as a flat plan, like a web page, and
  * stands up as you scroll. Then the scroll works the phone: the curtains draw, the fan spins and
- * the lights go out, on the page as well as in the room. It ends on a picture of the real thing.
- * Plain, there is the picture and the write-up.
+ * the lights go out, on the page as well as in the room. It ends on a picture of the real thing,
+ * set the same way, which goes on obeying the switches. Plain, there is the picture and the write-up.
  */
 export function ActSpace() {
   const scene = useRef<HTMLDivElement>(null);
@@ -38,6 +42,10 @@ export function ActSpace() {
   const [turned, setTurned] = useState(() => asks.map(() => false));
   const [sent, setSent] = useState(0);
   const [real, setReal] = useState(false);
+  const [near, setNear] = useState(false);
+  // The pictures of the real room wanted so far, the latest last, and those that have arrived.
+  const [wanted, setWanted] = useState<string[]>([]);
+  const [arrived, setArrived] = useState<string[]>([]);
 
   useMotionValueEvent(scrollYProgress, "change", (value) => {
     const story = isStory();
@@ -50,6 +58,7 @@ export function ActSpace() {
       setSent((count) => count + 1);
     }
     setReal(story && value >= REAL);
+    setNear(story && value >= NEAR);
   });
 
   // Plain, there is no drawing to ask anything of.
@@ -66,6 +75,11 @@ export function ActSpace() {
 
   const done = asks.map((_, i) => i < reached !== turned[i]);
   const [curtains, fan, dark] = done;
+  const shot = shotOf({ curtains, fan, dark });
+  useEffect(() => {
+    if (near) setWanted((was) => (was.at(-1) === shot ? was : [...was.filter((name) => name !== shot), shot]));
+  }, [near, shot]);
+
   const press = (i: number) => {
     setTurned((was) => was.map((flag, j) => (j === i ? !flag : flag)));
     setSent((count) => count + 1);
@@ -87,7 +101,24 @@ export function ActSpace() {
             <div className="room-view relative min-h-0 plain:hidden story:h-full">
               <Room progress={progress} asked={{ curtains, fan, dark }} className="room-drawing size-full" data-off={real} />
               <figure className="room-real" data-on={real}>
-                <Image src={room.image} alt={room.alt} fill sizes="(min-width: 1024px) 720px, 100vw" className="object-cover" />
+                {/* The latest picture lies over the one before, which shows until it has arrived. */}
+                <div role="img" aria-label={`${room.alt}: ${stateInWords({ curtains, fan, dark })}`} className="room-real-frame">
+                  {shotNames
+                    .filter((name) => wanted.includes(name))
+                    .map((name) => (
+                      <Image
+                        key={name}
+                        src={roomShots[name]}
+                        alt=""
+                        loading="eager"
+                        sizes="(min-width: 1024px) 720px, 100vw"
+                        className="shot"
+                        style={{ zIndex: wanted.indexOf(name) }}
+                        data-on={arrived.includes(name) && wanted.indexOf(name) >= wanted.length - 2}
+                        onLoad={() => setArrived((was) => (was.includes(name) ? was : [...was, name]))}
+                      />
+                    ))}
+                </div>
                 <figcaption className="label">The real scene</figcaption>
               </figure>
             </div>

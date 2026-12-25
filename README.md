@@ -13,14 +13,18 @@ Then open http://localhost:3000.
 
 ## Change the content
 
-- `lib/site.ts`: name, contact links, the statement, projects, tools and volunteering. A contact
-  link left empty is hidden.
-- `app/assets/work/`: project screenshots.
+- `lib/site.ts`: name, contact links, the statement, projects, the smaller builds, tools and
+  volunteering. A contact link left empty is hidden.
+- `app/assets/work/`: screenshots of the projects in the three acts.
+- `app/assets/builds/`: screenshots of the smaller builds.
 
 Every project belongs to an act of the story, set by its `act` in `lib/site.ts`: `web`, `space`
 or `robot`. A new web project joins the others on the device that stays put. The other two acts
 are each built around their one project (`app/MyUI/ActSpace.tsx` and `app/MyUI/ActRobot.tsx`), so
 a second project there needs a place made for it.
+
+Anything else goes on the bench: add it to `builds` in `lib/site.ts` and it gets a card. See
+[The bench](#the-bench).
 
 ## The story
 
@@ -28,7 +32,7 @@ The page is told by scrolling. Some scenes pin to the window and play as you scr
 
 1. **Cover** (`Cover.tsx`). The portrait comes apart, its dots spread until the page is ink, and
    the statement lights up a word at a time.
-2. **Work**, in three acts:
+2. **Work**, in three acts and a bench:
    - *Web apps* (`ActWeb.tsx`). A device frame shows whichever web app is being read and turns into
      a phone for the phone app.
    - *3D scenes* (`ActSpace.tsx`). A floor plan stands up into a room. The scroll then draws its
@@ -37,6 +41,8 @@ The page is told by scrolling. Some scenes pin to the window and play as you scr
    - *Robots* (`ActRobot.tsx`). The arm starts small, inside a simulator window. It grows out onto
      a bench that is ruled and measured around it, then writes an M, working out its joint angles
      as it goes.
+   - *The bench* (`Bench.tsx`). The smaller builds, as a row of cards longer than the window. The
+     scroll slides the row past, and a rule under it keeps count.
 3. **Toolkit** (`Toolkit.tsx`). The stack comes apart into its three layers.
 4. **Contact** (`Contact.tsx`). The cover run backwards: ink breaks into dots that fly back
    together as the portrait.
@@ -99,8 +105,16 @@ colours, and draws it from any angle, lit or dark. `app/MyUI/Room.tsx` moves it:
 how fast the fan turns and how long each change takes are the numbers at the top of that file.
 
 When the scroll flips each switch is `asks` at the top of `app/MyUI/ActSpace.tsx`, as a share of
-the way through the scene, and `REAL` is where the screenshot of the real project takes over. A
-visitor can press a switch too, and the scroll takes it back as it passes.
+the way through the scene, and `REAL` is where the real project takes over. A visitor can press a
+switch too, and the scroll takes it back as it passes.
+
+The real project is shown as it looks with the switches as they stand, so there are eight pictures
+of it in `app/assets/work/home/`, one for each way the curtains, the fan and the lights can be
+set. Each is `viewer.html` from
+[Smart-Home-Three-JS-Project](https://github.com/MjakaMwise/Smart-Home-Three-JS-Project) at
+1440 by 900, named for what it shows, such as `drawn-night-fan.jpg`. `lib/room-shots.ts` picks the
+one to show. If the real room changes, retake all eight under the same names. Pictures are only
+fetched once the scroll is near the end of the scene, and then only the ones the switches ask for.
 
 ## The arm
 
@@ -111,3 +125,27 @@ letter it writes is `LETTER` at the top of `Blueprint.tsx`, in millimetres from 
 Its entrance is set just below that: `ENTER` is the share of the scene it takes, `SMALL` and
 `SCREEN` are the size of the arm and of the simulator window it starts in, and the pairs that
 follow say when the arm grows, the window fades and the bench is ruled.
+
+## The bench
+
+After the three acts come the smaller builds (`app/MyUI/Bench.tsx`): `builds` in `lib/site.ts`, a
+card each, in that order. A card needs a `kind`, a `title`, a `summary`, its `tech`, a link to its
+`code`, and something to show:
+
+- `image`: a screenshot in `app/assets/builds/`, 1280 by 800. A card's frame is shallower than
+  that, and it keeps the top of the picture unless the build says `keep: "center"`.
+- or `art`: a drawing from `app/MyUI/BenchArt.tsx`, for a build with nothing to screenshot. There
+  are three: the hand tracker's 21 points, the Bluetooth arm reaching for a point, and the
+  terminal menu. The arm is posed by `lib/reach.ts`, which is the firmware's own arithmetic, so
+  the angles beside it are the ones the firmware works out for that point.
+
+`alt` says what the picture or drawing shows. `live` adds a second link, labelled "Visit site"
+unless `liveLabel` says otherwise.
+
+As a story the row is one line and the scene is as much taller than the window as the row is
+wider, so a new card needs nothing else: the scroll, the count and the rule all follow the
+number of builds. Each card holds still, whole, at its own point in the scroll, which is also
+where a link to it (`#snake`, say) or the Tab key lands. The cards are fitted to the part of the
+window a phone always shows. A short window drops the rule, and a small one sets the words
+tighter; both rules are at the end of the bench's styles in `app/globals.css`. Plain, the cards
+are a grid.
