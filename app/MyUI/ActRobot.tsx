@@ -1,7 +1,7 @@
 "use client";
 import { useScroll, useSpring } from "motion/react";
 import { useRef } from "react";
-import { links, projects } from "@/lib/site";
+import { projects } from "@/lib/site";
 import { ActHeading } from "./ActHeading";
 import { Blueprint } from "./Blueprint";
 import { ProjectText } from "./ProjectText";
@@ -35,19 +35,6 @@ export function ActRobot() {
           </div>
         </div>
       </div>
-      <p className="wrap py-20 text-xl leading-relaxed sm:py-24 sm:text-2xl sm:leading-relaxed">
-        <span className="block max-w-[44ch]">
-          There’s more, including a{" "}
-          <a className="link font-semibold" href="https://github.com/MjakaMwise/Hand-Gesture-Mouse-Controller">
-            mouse you control with hand gestures
-          </a>
-          . Everything public is on{" "}
-          <a className="link font-semibold" href={links.github}>
-            my GitHub
-          </a>
-          .
-        </span>
-      </p>
     </div>
   );
 }

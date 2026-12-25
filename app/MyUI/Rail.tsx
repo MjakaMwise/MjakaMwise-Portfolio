@@ -57,20 +57,38 @@ export function Rail() {
     };
     const back = () => requestAnimationFrame(() => requestAnimationFrame(arrive));
     arrive();
+    // Fonts and pictures that load late make the page above the chapter longer, and the chapter moves
+    // away. So keep arriving as the page grows, until the visitor takes the scroll or it has settled.
+    const settling = new ResizeObserver(arrive);
+    settling.observe(document.body);
+    const settled = () => settling.disconnect();
+    const taken = ["wheel", "touchstart", "keydown", "pointerdown"];
+    taken.forEach((event) => window.addEventListener(event, settled, { once: true, passive: true }));
+    const wait = window.setTimeout(settled, 4000);
     document.addEventListener("click", follow);
     window.addEventListener("popstate", back);
     return () => {
+      settled();
+      window.clearTimeout(wait);
+      taken.forEach((event) => window.removeEventListener(event, settled));
       document.removeEventListener("click", follow);
       window.removeEventListener("popstate", back);
     };
   }, []);
 
+  // Along the bench the cards run under this column, edge to edge, and keep their own count.
+  const away = chapters[active].id === "more";
+
   return (
     <nav
       aria-label="Chapters"
+      inert={away}
       // Drawn as the difference from whatever is behind, the white dots show on every colour of the
       // page. Only the dots take the pointer, and only where there is one: the column lies over the page.
-      className="pointer-events-none fixed top-1/2 right-0 z-30 -translate-y-1/2 mix-blend-difference plain:hidden min-[1400px]:right-2.5"
+      className={cn(
+        "pointer-events-none fixed top-1/2 right-0 z-30 -translate-y-1/2 mix-blend-difference transition-opacity duration-300 plain:hidden min-[1400px]:right-2.5",
+        away && "opacity-0",
+      )}
     >
       <ol>
         {chapters.map(({ id, label }, i) => (

@@ -6,7 +6,7 @@ import { Toolkit } from "./Toolkit";
 export function About() {
   return (
     <section id="about" className="scroll-mt-16 bg-[var(--ink)] text-white">
-      <Halftone dot="var(--blue)" />
+      <Halftone dot="var(--marigold)" />
       <Toolkit />
 
       <div className="wrap grid gap-x-20 gap-y-10 pt-16 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.2fr]">
