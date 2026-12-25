@@ -145,8 +145,8 @@ export type Build = {
   image?: StaticImageData;
   art?: "hand" | "arm" | "terminal";
   alt: string;
-  /** The part of a screenshot to keep when its frame is too shallow for all of it. The top, if unsaid. */
-  keep?: "center";
+  /** The part of a screenshot to keep when its frame isn't the picture's shape. The top, if unsaid. */
+  keep?: "center" | "left";
   /** Somewhere to try it, and what to call the link. */
   live?: string;
   liveLabel?: string;
@@ -162,7 +162,7 @@ export const builds: Build[] = [
       "A chemistry bench in the browser. Bring two reagents together and it shows what a real lab would: the equation, the pH, what you’d see and the safety warnings. It has guided experiments, timed challenges and a free sandbox.",
     tech: ["React", "TypeScript", "Zustand", "PWA"],
     image: chemLab,
-    keep: "center",
+    keep: "left",
     alt: "Virtual lab bench after mixing lead nitrate and potassium iodide: two beakers of products, with the equation and a pH gauge below them",
     code: "https://github.com/MjakaMwise/SImlabVirtualLab",
   },

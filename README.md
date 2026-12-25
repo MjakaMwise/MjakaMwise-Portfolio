@@ -132,8 +132,9 @@ After the three acts come the smaller builds (`app/MyUI/Bench.tsx`): `builds` in
 card each, in that order. A card needs a `kind`, a `title`, a `summary`, its `tech`, a link to its
 `code`, and something to show:
 
-- `image`: a screenshot in `app/assets/builds/`, 1280 by 800. A card's frame is shallower than
-  that, and it keeps the top of the picture unless the build says `keep: "center"`.
+- `image`: a screenshot in `app/assets/builds/`, 1280 by 800. A card's frame is rarely that
+  shape, and it keeps the top of the picture unless the build says `keep: "center"`, or
+  `keep: "left"` for a picture whose left edge matters.
 - or `art`: a drawing from `app/MyUI/BenchArt.tsx`, for a build with nothing to screenshot. There
   are three: the hand tracker's 21 points, the Bluetooth arm reaching for a point, and the
   terminal menu. The arm is posed by `lib/reach.ts`, which is the firmware's own arithmetic, so
