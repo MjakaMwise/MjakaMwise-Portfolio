@@ -1,4 +1,4 @@
-bluetooth-arm.html in this folder carries the following code and fonts, built into the one file.
+bluetooth-arm.html and two-joint-arm.html in this folder each carry the following code and fonts, built into the one file.
 
 ==============================================================================
 three.js
@@ -29,7 +29,7 @@ THE SOFTWARE.
 
 ==============================================================================
 teardown
-The kit the page is built with. https://github.com/elvarofficial/teardown
+The kit the pages are built with. https://github.com/elvarofficial/teardown
 ==============================================================================
 
 MIT License
@@ -56,11 +56,11 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 
 ==============================================================================
-Inter
-The typeface of the headings and numbers. https://github.com/rsms/inter
+JetBrains Mono
+The typeface of the labels. https://github.com/JetBrains/JetBrainsMono
 ==============================================================================
 
-Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
+Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:
@@ -155,11 +155,11 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 ==============================================================================
-JetBrains Mono
-The typeface of the labels and the terminal. https://github.com/JetBrains/JetBrainsMono
+Inter
+Put into every page by the kit's build; the pictures set no text in it. https://github.com/rsms/inter
 ==============================================================================
 
-Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono) JetBrainsMono-Italic[wght].ttf: Copyright 2020 The JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono)
+Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

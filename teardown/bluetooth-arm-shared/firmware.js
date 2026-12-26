@@ -1,6 +1,6 @@
-// The arm's firmware as arithmetic. RoboticArmControl.ino is ported here function by function, so the page answers a
-// command the way the sketch does: the same joint angles, the same replies, the same refusals and the same quirks.
-// Everything on screen reads from this file: the pose, the panels, the terminal. No three.js in here.
+// The arm's firmware as arithmetic. RoboticArmControl.ino is ported here function by function, so the model answers
+// a command the way the sketch does: the same joint angles, the same replies, the same refusals and the same quirks.
+// Everything the picture shows reads from this file: the pose, the solve, the reach. No three.js in here.
 //
 // The sketch works in single precision, and cuts each angle to a whole degree, so one bit can move a joint by a
 // degree. The port therefore rounds to single precision (Math.fround) wherever the sketch stores a float, and
@@ -84,7 +84,7 @@ export function forwardKinematics(angles) {
 // ------------------------------------------------------------ inverseKinematics()
 /**
  * The servo angles for a target, or a refusal. Besides the three whole-degree angles it returns the sketch's own
- * intermediate values, which the page draws: targetR, targetH, distance, alpha, beta, the elbow bend.
+ * intermediate values, which the picture draws: targetR, targetH, distance, alpha, beta, the elbow bend.
  */
 export function inverseKinematics(tx, ty, tz) {
   const X = f(tx);
@@ -118,7 +118,7 @@ export function inverseKinematics(tx, ty, tz) {
     beta,
     shoulderRad,
     elbowRad,
-    // before the cut to whole degrees, for the page's readouts
+    // before the cut to whole degrees
     exact: [radToDeg(baseRad), shoulderDeg, elbowDeg],
     undefinedOnBoard: Number.isNaN(shoulderDeg) || Number.isNaN(elbowDeg),
     base,

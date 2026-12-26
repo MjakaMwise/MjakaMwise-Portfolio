@@ -1,7 +1,7 @@
-// The page's own guard, for a point the visitor adds. The sketch checks only that a target is between 30 and 210 mm
-// from the shoulder; it knows nothing of the bench, the board beside the arm or the stand under it. Before the page
-// writes a visitor's point into the loop it tries the moves on the drawn arm (dims.js) and holds the point back if a
-// link would pass through something. The sketch's own five waypoints never come near. No three.js in here.
+// Whether the drawn arm (dims.js) is clear of what stands under it. The sketch checks only that a target is between
+// 30 and 210 mm from the shoulder; it knows nothing of the bench, the board beside the arm or the stand under it. The
+// picture moves the arm only as the sketch does, and check/two-joint-arm/tour.mjs uses this to show that none of
+// those moves takes a link through something. No three.js in here.
 import {BENCH, DIM, L1, L2} from './dims.js';
 import {stepsOf} from './firmware.js';
 

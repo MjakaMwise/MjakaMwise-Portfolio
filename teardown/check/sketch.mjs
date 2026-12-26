@@ -1,4 +1,4 @@
-// The page answers commands from bluetooth-arm-shared/firmware.js, a port of the arm's sketch. This compiles the
+// The picture moves by bluetooth-arm-shared/firmware.js, a port of the arm's sketch. This compiles the
 // sketch itself on a desktop, with the stand-in Arduino headers in check/sketch/, feeds both the same lines and
 // compares every reply, every servo angle and the length of every move.
 //   node check/sketch.mjs /path/to/RoboticArmControl.ino
@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {FW, forwardKinematics, glideAt, glideMs, handleLine, pose, pulseUs, writtenAt} from '../bluetooth-arm-shared/firmware.js';
-import {PRESETS, TOUR} from '../bluetooth-arm-shared/script.js';
+import {TOUR} from '../bluetooth-arm-shared/script.js';
 
 const sketch = process.argv[2] && path.resolve(process.argv[2]);
 if (!sketch || !fs.existsSync(sketch)) {
@@ -71,7 +71,7 @@ for (let ix = -24; ix <= 24; ix++)
     }
 check('IK on a 0.5 cm grid, X and Y from -12 to 12, Z from -2 to 17', 'home', grid);
 
-// 2. a finer grid over the part the page's sliders cover, with a gripper value
+// 2. a finer grid over the half of the bench in front of the arm, with a gripper value
 const fine = [];
 for (let ix = -40; ix <= 40; ix++)
   for (let iy = 0; iy <= 40; iy++)
@@ -105,10 +105,10 @@ for (let i = 0; i < 20000; i++) {
 }
 check('one session of 20,000 mixed lines', 'seq', session);
 
-// 5. what the page itself sends: the tour, then every preset button
-check('the tour, then every preset button', 'seq', [...TOUR.run.map((e) => e.line), ...Object.values(PRESETS)]);
+// 5. the lines of the tour, then the other examples of the sketch's README
+check('the tour, then the README\'s other examples', 'seq', [...TOUR.map((e) => e.line), 'STATUS', 'IK,X=0,Y=7,Z=5', 'IK,X=8,Y=0,Z=5,G=45']);
 
-// The glide: the smooth ramp the page draws stays within a degree of the steps the sketch writes, and ends on them
+// The glide: the smooth ramp the picture draws stays within a degree of the steps the sketch writes, and ends on them
 {
   const a0 = [...FW.HOME];
   const a1 = [26, 156, 85, 45];

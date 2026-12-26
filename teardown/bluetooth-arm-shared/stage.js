@@ -1,12 +1,14 @@
 // The arm's stage: a pale studio over a bench mat ruled in centimetres (the sketch's own X and Y axes drawn on it),
 // soft shadows, ambient occlusion kept off the mat. frame(state, cam) poses the arm and draws one frame.
 // Scene units are centimetres. The sketch's frame (X forward, Y left, Z up) sits in the scene as (x, z, -y).
+// The picture is composed on the frame of ../shared/frame.js; resize() fits that frame into a box of any shape.
 import * as THREE from 'three';
 import {EffectComposer} from 'three/addons/postprocessing/EffectComposer.js';
 import {GTAOPass} from 'three/addons/postprocessing/GTAOPass.js';
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js';
 import {Pass} from 'three/addons/postprocessing/Pass.js';
 import {RenderPass} from 'three/addons/postprocessing/RenderPass.js';
+import {fitOf, FOCAL, FRAME} from '../shared/frame.js';
 import {buildArm, toScene} from './arm.js';
 import {FW} from './firmware.js';
 
@@ -218,22 +220,27 @@ export function createArmStage({canvas}) {
   scene.add(ball);
   flat.push(ball);
 
-  const size = {w: 1600, h: 900};
+  // the box in CSS px, how many of them one px of the frame takes, and half the box in the frame's px
+  const size = {w: FRAME.w, h: FRAME.h, fit: 1, kx: FRAME.w / 2, ky: FRAME.h / 2};
   const resize = (w, h, pr) => {
     size.w = w;
     size.h = h;
+    size.fit = fitOf(w, h);
+    size.kx = w / 2 / size.fit;
+    size.ky = h / 2 / size.fit;
     renderer.setPixelRatio(pr);
     renderer.setSize(w, h, false);
     composer.setPixelRatio(pr);
     composer.setSize(w, h);
     camera.aspect = w / h;
+    camera.fov = (2 * Math.atan(size.ky / FOCAL) * 180) / Math.PI;
     camera.updateProjectionMatrix();
   };
 
   /**
    * st: {angles: four servo angles in degrees, explode 0..1, xray 0..1, reach 0..1,
    *      target: null or {p: [x, y, z] in the sketch's frame, ok, o: 0..1}}
-   * cam: {tx, ty, tz (scene cm), az, el (radians), d, sx, sy (pixels the picture is shifted by)}
+   * cam: {tx, ty, tz (scene cm), az, el (radians), d, sx, sy (px of the frame the picture is shifted by)}
    */
   const frame = (st, cam) => {
     arm.update(st);
@@ -257,7 +264,8 @@ export function createArmStage({canvas}) {
     }
     camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
     camera.lookAt(cam.tx, cam.ty, cam.tz);
-    camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0), -(cam.sy ?? 0), size.w, size.h);
+    if (cam.sx || cam.sy) camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0) * size.fit, -(cam.sy ?? 0) * size.fit, size.w, size.h);
+    else if (camera.view) camera.clearViewOffset();
     camera.updateMatrixWorld();
     groundMat.uniforms.uC.value.set(cam.tx, 0, cam.tz);
     composer.render();
@@ -276,7 +284,7 @@ export function createArmStage({canvas}) {
   const c4 = new THREE.Vector4();
   const cs = new Float32Array(16);
   /**
-   * The arm's left and right edge on the layout, in `n` rows `step` px tall from y0: {min, max}, each one x per row
+   * The arm's left and right edge on the frame, in `n` rows `step` px tall from y0: {min, max}, each one x per row
    * (Infinity and -Infinity where the row is empty). From every part's box, as the camera of the last frame sees it.
    */
   const rows = (y0, n, step) => {
@@ -290,8 +298,8 @@ export function createArmStage({canvas}) {
       for (let i = 0; i < 8 && front; i++) {
         c4.set(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z, 1).applyMatrix4(mvp);
         front = c4.w > 0.01;
-        cs[i * 2] = ((c4.x / c4.w) * 0.5 + 0.5) * size.w;
-        cs[i * 2 + 1] = ((-c4.y / c4.w) * 0.5 + 0.5) * size.h;
+        cs[i * 2] = FRAME.w / 2 + (c4.x / c4.w) * size.kx;
+        cs[i * 2 + 1] = FRAME.h / 2 - (c4.y / c4.w) * size.ky;
       }
       if (!front) continue;
       for (const [a, c] of EDGES) {
@@ -314,11 +322,11 @@ export function createArmStage({canvas}) {
   };
 
   const pv = new V3();
-  /** A scene point on the 1600 x 900 layout, or null behind the camera. */
+  /** A scene point on the frame, in the frame's px, or null behind the camera. */
   const project = (x, y, z) => {
     pv.set(x, y, z).project(camera);
     if (pv.z > 1) return null;
-    return [(pv.x * 0.5 + 0.5) * size.w, (-pv.y * 0.5 + 0.5) * size.h];
+    return [FRAME.w / 2 + pv.x * size.kx, FRAME.h / 2 - pv.y * size.ky];
   };
   /** The same for a point in the sketch's frame. */
   const projectFw = (p) => project(p[0], p[2], -p[1]);

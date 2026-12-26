@@ -1,23 +1,21 @@
 // The machine on its clock, and the tour. Nobody sends this arm commands: once powered it runs setup() and then
-// loop() for ever, and the page keeps the board's time. A run is the list of what the sketch does from a known start;
-// machineAt() gives everything on screen at a moment of it: the servo angles, the horns, the serial monitor, the tip's
-// path. The film and the live page both draw from machineAt(), so they cannot disagree.
-// SCRIPT is the tour: the operator's clicks, set against the passes of loop(). No DOM and no three.js in here.
+// loop() for ever. A run is the list of what the sketch does from a known start; machineAt() gives the machine at a
+// moment of it: the servo angles, the horns, what it has printed, the tip's path. The film and the page both draw
+// from machineAt(), so they cannot disagree.
+// SCRIPT is the tour: changes of view and of display, set against the passes of loop(). No DOM and no three.js here.
 import {SLEW} from './dims.js';
 import {CLOCK, FW, pass, pose, poseOf, pulseUs, timeBoot, timePass, wire} from './firmware.js';
 
 /** The second arguments of the sketch's two ikAngleToServo() calls. */
 export const AS_WRITTEN = Object.freeze([FW.OFFSET, FW.OFFSET]);
-/** The other mounting the repository's wiring notes describe, for the elbow: servo at 0 when the IK angle is 0. */
-export const WHAT_IF = Object.freeze([FW.OFFSET, 0]);
-export const VIEWS = ['arm', 'plane', 'shoulder', 'elbow', 'board'];
-export const DISPLAY = ['labels', 'targets', 'triangle', 'reach', 'exploded', 'xray', 'slow'];
+export const VIEWS = ['arm', 'plane', 'elbow', 'board'];
+export const DISPLAY = ['labels', 'targets', 'triangle', 'reach', 'exploded', 'xray'];
 /** Seconds the camera takes from one view to the next. */
 export const BLEND = 1.5;
 /** The angle a servo goes to on attach(), before the first write: the library sends 1500 microseconds. */
 export const ATTACH_DEG = ((FW.ATTACH_US - FW.SERVO_MIN_US) * 180) / (FW.SERVO_MAX_US - FW.SERVO_MIN_US);
 /** A waypoint's name: the sketch's comments call its five A to E. */
-export const nameOf = (i) => 'ABCDE'[i] ?? 'YOURS';
+export const nameOf = (i) => 'ABCDE'[i];
 
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smoother = (x) => {
@@ -55,7 +53,7 @@ const pathOf = (p, offsets) => p.writes.map((w) => pose(w, offsets).tip);
  *   offsets  the two offsets the firmware was built with
  *   table    the waypoints, mm
  *   next     currentWaypoint at t0
- * The list of segments grows as extend() is asked for later times. table and next may be changed between passes.
+ * The list of segments grows as extend() is asked for later times.
  */
 export function makeRun({t0 = 0, boot = false, from = FW.HOME, prev = FW.HOME, offsets = AS_WRITTEN, table = FW.WAYPOINTS, next = 0} = {}) {
   const run = {t0, offsets, table: table.map((p) => [...p]), next, prev: [...prev], segs: [], line: null};
@@ -104,10 +102,10 @@ function follow(start, events, m, slew) {
   return pos;
 }
 
-/** How many lines the serial monitor keeps. */
+/** How many of the lines the sketch has printed are kept. */
 const KEEP = 18;
 /**
- * Everything on screen at the board's time `m` (ms) of a run that reaches it.
+ * The machine at the board's time `m` (ms) of a run that reaches it.
  *   seg       the segment in progress: setup() or one pass of loop()
  *   phase     'boot' | 'solve' (printing, before the first write) | 'move' | 'hold' | 'skip'
  *   written   the whole degrees last written to each servo, or null before the first write
@@ -116,7 +114,7 @@ const KEEP = 18;
  *   step      the write smoothMove() is on, 0..40, or -1
  *   move      {at, ms} of the move in progress or just made, or null
  *   hold      {at, ms} of the delay(2000), or null
- *   log       the last lines of the serial monitor
+ *   log       the last lines the sketch printed over USB
  *   tx        whether a byte is on the wire
  *   trace     the tip's path through the last lap: [{pts, live}], pts in mm
  */
@@ -156,7 +154,7 @@ export function machineAt(run, m) {
     if (m >= h0) out.hold = {at: m - h0, ms: CLOCK.HOLD_MS};
     out.us = out.written.map(pulseUs);
   }
-  // the serial monitor: whole lines, each as its last byte leaves the wire
+  // what it has printed: whole lines, each as its last byte leaves the wire
   for (let i = Math.max(0, lo - 4); i <= lo; i++)
     for (const l of segs[i].lines) {
       if (l.at > m) break;
@@ -188,14 +186,8 @@ export const LAP = (() => {
 /** The tour runs three laps of the loop, so the film ends as it began. */
 export const LAPS = 3;
 export const DURATION = (LAPS * LAP) / 1000;
-/** The loop long since under way: a run that starts a lap before time 0, so the monitor and the path are full. */
-export const steadyRun = () => makeRun({t0: -LAP, from: lastPose(), prev: lastPose()});
-/** The tour's machine. */
-export const TOUR_RUN = (() => {
-  const run = steadyRun();
-  extend(run, LAPS * LAP + 1);
-  return run;
-})();
+/** The tour's machine: the loop long since under way. It starts a lap before time 0, so the tip's path is whole. */
+export const TOUR_RUN = extend(makeRun({t0: -LAP, from: lastPose(), prev: lastPose()}), LAPS * LAP + 1);
 /** The tour's passes of loop(): 0..14, three laps. */
 const PASS0 = FW.WAYPOINTS.length;
 export const tourPass = (i) => TOUR_RUN.segs[PASS0 + i];

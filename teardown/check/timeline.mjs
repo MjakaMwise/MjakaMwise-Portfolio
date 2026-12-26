@@ -1,6 +1,6 @@
 // Writes bluetooth-arm-film/timeline.json from the tour's script, or with --check says whether the file on disk
-// still matches. Every beat is a number of seconds: the operator's clicks, when each line reaches the firmware, when
-// the arm arrives, and when each view and display mode has settled.
+// still matches. Every beat is a number of seconds: when the arm gets each line and when it arrives, each change of
+// view or display, and when it has settled.
 //   node check/timeline.mjs            write
 //   node check/timeline.mjs --check    compare
 import {readFileSync, writeFileSync} from 'node:fs';
@@ -23,8 +23,7 @@ for (const e of SCRIPT) {
     put(`${e.display}`, e.t);
     put(`${e.display}_eased`, e.t + 0.9);
   } else {
-    const r = TOUR.run[c++];
-    put(`click_${e.cmd}`, e.t);
+    const r = TOUR[c++];
     put(`sent_${e.cmd}`, r.tSend);
     if (r.ms) {
       put(`halfway_${e.cmd}`, (r.tSend + r.tEnd) / 2);

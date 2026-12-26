@@ -1,6 +1,6 @@
 // Writes two-joint-arm-film/timeline.json from the tour's script, or with --check says whether the file on disk
 // still matches. Every beat is a number of seconds: when loop() takes up each waypoint and when the arm has arrived,
-// the operator's clicks, and when each view and display mode has settled.
+// each change of view or display, and when it has settled.
 //   node check/two-joint-arm/timeline.mjs            write
 //   node check/two-joint-arm/timeline.mjs --check    compare
 import {readFileSync, writeFileSync} from 'node:fs';

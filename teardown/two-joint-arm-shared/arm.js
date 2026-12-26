@@ -2,7 +2,7 @@
 // the elbow servo in the end of link 1, link 2 on that horn with a stylus for a tip; beside it the Uno-sized board,
 // a power rail and the 5 V supply, wired as the repository's wiring notes say. Every dimension comes from dims.js.
 // The frame is the sketch's (x forward, y up, origin on the shoulder joint) with z toward the viewer.
-// update({servo, offset, explode, xray, lift, tx}) poses it: servo is the two servo angles in degrees, whole or
+// update({servo, offset, explode, xray, tx}) poses it: servo is the two servo angles in degrees, whole or
 // between steps, and offset the servo angle at which each joint is at an IK angle of 0.
 import * as THREE from 'three';
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -600,9 +600,9 @@ export function buildArm() {
    * servo: [shoulder, elbow] in degrees. offset: the servo angle at which each joint is at an IK angle of 0, which is
    * how the horn is put on its shaft: the sketch has 90 for both. explode 0..1 pulls the stack apart along the two
    * shafts. xray 0..1 turns the servo cases, the horns, the links and the stand to glass; each case keeps its
-   * outline. lift 0..1 takes link 2 off its horn, to put it back at another angle. tx lights the board's TX lamp.
+   * outline. tx lights the board's TX lamp.
    */
-  const update = ({servo = FW.HOME, offset = OFFSETS, explode = 0, xray = 0, lift = 0, tx = false} = {}) => {
+  const update = ({servo = FW.HOME, offset = OFFSETS, explode = 0, xray = 0, tx = false} = {}) => {
     const e = explode;
     setXray(xray);
     const th1 = (servo[0] - offset[0]) * D2R;
@@ -618,7 +618,7 @@ export function buildArm() {
     link1.position.z = 4.3 * e;
     s2.g.position.z = s2.home.z - 3.0 * e;
     horn2.position.z = 2.0 * e;
-    link2.position.z = 4.2 * e + 2.3 * lift;
+    link2.position.z = 4.2 * e;
     stylus.position.z = 1.6 * e;
     setHang(th1, 4.3 * e);
     if (tx !== txNow) {

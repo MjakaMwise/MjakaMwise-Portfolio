@@ -1,7 +1,7 @@
-// The page's own collision guard. The sketch has no check for the bench or for the arm hitting itself, so a command
-// it accepts can still drive the drawn arm through something. This file tests the drawn parts, outline against
-// outline, at every degree of a move, and the page declines to send a move that would collide. That refusal is the
-// page's, not the firmware's, and the page says so.
+// A collision test for the drawn arm. The sketch has no check for the bench or for the arm hitting itself, so a
+// command it accepts can still drive the drawn arm through something. This file tests the drawn parts, outline
+// against outline, at every degree of a move. check/tour.mjs uses it to show that no move of the tour collides; it
+// is not part of the page.
 //
 // The arm is flat: every part is an outline in the arm's own plane (distance out, height) with a span across the arm.
 // Two parts collide when their spans overlap and their outlines cross. The outlines are the ones arm.js extrudes
@@ -145,5 +145,5 @@ export function hitOnPath(a0, a1) {
   }
   return null;
 }
-/** The guard's finding in the words the page prints. */
+/** A finding in words. */
 export const sayHit = (h) => (h.b === 'bench' ? `the ${h.a} would go through the bench` : `the ${h.a} would hit the ${h.b}`);
