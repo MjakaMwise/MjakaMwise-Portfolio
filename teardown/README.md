@@ -5,7 +5,7 @@ The source of what the site serves from `public/teardown/`:
 | File | What it is |
 |---|---|
 | `bluetooth-arm.html`, `two-joint-arm.html` | Each arm as a picture: one offline page with the machine on its bench and nothing round it. It plays a tour of the machine on a loop and fills whatever box it is put in. |
-| `bluetooth-arm.mp4`, `two-joint-arm.mp4` | The same two tours as silent films (1280 × 720, 30 frames a second) that loop without a jump. |
+| `bluetooth-arm.mp4`, `two-joint-arm.mp4` | The same two tours as silent films (1280 × 720, 30 frames a second, about 44 seconds and 5 MB each) that loop without a jump. |
 | `bluetooth-arm.jpg`, `two-joint-arm.jpg` | The first frame of each film, as a poster. |
 | `NOTICE.txt` | The licences of the code and fonts built into the pages. |
 
@@ -32,6 +32,9 @@ puts beside the parts and the numbers it draws into the scene.
 The names beside the parts are small: they are sized for a picture about 1,100 px wide or more. Below about 900 px
 they get hard to read, and in a card-sized box or on a phone the picture shows the machine moving but the words are
 too small to read.
+
+The names hold still while the picture sways. Each is placed as the camera at rest sees the arm, in the view the
+camera is on or is arriving at, and only its leader follows the part. A name moves when its part does.
 
 ## What is real and what is not
 
@@ -136,9 +139,10 @@ SKILL_DIR=/path/to/that/clone node record.mjs two-joint-arm
 ```
 
 Each draws its tour at 1920 × 1080 in four runs at once (a second argument sets another number), joins them, and
-writes the 1280 × 720 film and its poster to `public/teardown/`. The 1080 master stays in `teardown-out/`. Before
-trusting a new recording, read frames of it. The sheets are written beside the video, so point this at the master
-and not at the copy the site serves:
+writes the 1280 × 720 film and its poster to `public/teardown/`. The 1080 master stays in `teardown-out/`. On four
+cores without a GPU each film, about 1,300 frames, took about 12 minutes to draw. Before trusting a new recording,
+read frames of it. The sheets are written beside the video, so point this at the master and not at the copy the site
+serves:
 
 ```bash
 node "$SKILL_DIR/sheet.mjs" --video teardown-out/bluetooth-arm-1080.mp4 --timeline bluetooth-arm-film/timeline.json

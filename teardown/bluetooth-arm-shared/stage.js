@@ -237,6 +237,14 @@ export function createArmStage({canvas}) {
     camera.updateProjectionMatrix();
   };
 
+  /** Puts the camera where cam says and draws nothing: project() and rows() then answer for that camera. */
+  const aim = (cam) => {
+    camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
+    camera.lookAt(cam.tx, cam.ty, cam.tz);
+    if (cam.sx || cam.sy) camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0) * size.fit, -(cam.sy ?? 0) * size.fit, size.w, size.h);
+    else if (camera.view) camera.clearViewOffset();
+    camera.updateMatrixWorld();
+  };
   /**
    * st: {angles: four servo angles in degrees, explode 0..1, xray 0..1, reach 0..1,
    *      target: null or {p: [x, y, z] in the sketch's frame, ok, o: 0..1}}
@@ -262,11 +270,7 @@ export function createArmStage({canvas}) {
       ball.material.color.set(tg.ok ? COL.accent : COL.stop);
       ball.scale.setScalar(tg.o);
     }
-    camera.position.set(cam.tx + cam.d * Math.cos(cam.el) * Math.sin(cam.az), cam.ty + cam.d * Math.sin(cam.el), cam.tz + cam.d * Math.cos(cam.el) * Math.cos(cam.az));
-    camera.lookAt(cam.tx, cam.ty, cam.tz);
-    if (cam.sx || cam.sy) camera.setViewOffset(size.w, size.h, -(cam.sx ?? 0) * size.fit, -(cam.sy ?? 0) * size.fit, size.w, size.h);
-    else if (camera.view) camera.clearViewOffset();
-    camera.updateMatrixWorld();
+    aim(cam);
     groundMat.uniforms.uC.value.set(cam.tx, 0, cam.tz);
     composer.render();
   };
@@ -285,7 +289,8 @@ export function createArmStage({canvas}) {
   const cs = new Float32Array(16);
   /**
    * The arm's left and right edge on the frame, in `n` rows `step` px tall from y0: {min, max}, each one x per row
-   * (Infinity and -Infinity where the row is empty). From every part's box, as the camera of the last frame sees it.
+   * (Infinity and -Infinity where the row is empty). From every part's box, as the camera sees it where frame() or
+   * aim() last put it.
    */
   const rows = (y0, n, step) => {
     const min = new Float32Array(n).fill(Infinity);
@@ -344,5 +349,5 @@ export function createArmStage({canvas}) {
       shadowKey = '';
     }
   };
-  return {renderer, scene, camera, arm, composer, gtao, sun, resize, frame, project, projectFw, rows, printMat, size, setQuality};
+  return {renderer, scene, camera, arm, composer, gtao, sun, resize, frame, aim, project, projectFw, rows, printMat, size, setQuality};
 }

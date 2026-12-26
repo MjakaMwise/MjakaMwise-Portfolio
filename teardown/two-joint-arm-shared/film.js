@@ -26,8 +26,9 @@ const FLOOR = -(BENCH - DIM.deck.t) * 10;
 // the view, s = the machine's state, t = time, q = {e: how far the arm is exploded, r: how far the reach is shown,
 // x: how far the x-ray is on}, each 0..1. Exploded needs a little more room, the x-ray goes in closer, and the reach
 // needs the whole ring in the picture from wherever the camera is. Nothing sits dead still: each view sways on a
-// cycle that divides the tour, so the film loops without a jump.
-const sway = (t, n, phase = 0) => Math.sin((2 * Math.PI * n * t) / DURATION + phase);
+// cycle that divides the tour, so the film loops without a jump. A view asked for with no time (null) is the view at
+// rest, without the sway.
+const sway = (t, n, phase = 0) => (t === null ? 0 : Math.sin((2 * Math.PI * n * t) / DURATION + phase));
 const mix = (a, b, k) => a + (b - a) * k;
 const Q0 = {e: 0, r: 0, x: 0};
 /** The frame that holds everything solveIK() accepts: the 210 mm ring down to the bench. */
@@ -60,12 +61,16 @@ export const blend = (a, b, k) => {
   o.d *= 1 + 0.14 * Math.min(1, Math.abs(wrap(b.az - a.az)) / 90) * Math.sin(Math.PI * k);
   return o;
 };
-export const camAt = (t, s, q = Q0) => {
+/**
+ * The tour's camera at t. rest: the view it is on or is moving to, without its sway. The labels are placed from
+ * there, so they come in where they will stay and do not creep while the camera finishes arriving.
+ */
+export const camAt = (t, s, q = Q0, rest = false) => {
   const V = viewsOfTour;
   let i = 0;
   while (i < V.length - 1 && V[i + 1][0] <= t) i++;
-  const cur = VIEW_FN[V[i][1]](t - V[i][0], s, t, q);
-  if (i > 0) {
+  const cur = VIEW_FN[V[i][1]](t - V[i][0], s, rest ? null : t, q);
+  if (i > 0 && !rest) {
     const k = ss(V[i][0], V[i][0] + BLEND, t);
     if (k < 1) return blend(VIEW_FN[V[i - 1][1]](t - V[i - 1][0], s, t, q), cur, k);
   }
@@ -122,8 +127,7 @@ export function makeLabels(st) {
   const Y0 = NAMES.y0;
   const C = Math.floor((NAMES.y1 - Y0) / 2) + 1; // a label's top may sit every 2 px
   const GAP = PITCH / 2;
-  return (list, inside, o, steady = 1) => {
-    if (o < 0.02) return [];
+  const place = (list, inside, o, steady) => {
     // round a servo's insides the columns sit close in; otherwise out toward the sides
     const xl = inside ? FRAME.w / 2 - NAMES.close : NAMES.xl; // where the left column's text ends
     const xr = inside ? FRAME.w / 2 + NAMES.close : NAMES.xr; // where the right column's text starts
@@ -185,12 +189,30 @@ export function makeLabels(st) {
       for (let i = 1; i < C; i++) if (prev[i] < prev[c]) c = i;
       for (let i = col.length - 1; i >= 0; i--) {
         const lab = col[i];
-        out.push({name: lab.p.name, sub: lab.p.sub, at: lab.at, label: [side < 0 ? xl - lab.w : xr, Y0 + c * 2], w: lab.w, side, o: lab.o});
+        out.push({part: lab.p.at, name: lab.p.name, sub: lab.p.sub, at: lab.at, label: [side < 0 ? xl - lab.w : xr, Y0 + c * 2], w: lab.w, side, o: lab.o});
         c = back[i][c];
       }
     };
     column(pts.filter((x) => x.p.side < 0), -1);
     column(pts.filter((x) => x.p.side > 0), 1);
+    return out;
+  };
+  /**
+   * cams: {rest, now}, the camera without its sway and as the frame was drawn. The labels are placed as the camera at
+   * rest sees the arm, so they stand still while the picture breathes; each leader then runs to its part where the
+   * frame shows it.
+   */
+  return (list, inside, o, steady = 1, cams = null) => {
+    if (o < 0.02) return [];
+    if (!cams) return place(list, inside, o, steady);
+    st.aim(cams.rest);
+    const out = place(list, inside, o, steady);
+    st.aim(cams.now);
+    for (const l of out) {
+      const v = st.arm.at(l.part);
+      l.rest = l.at;
+      l.at = st.project(v.x, v.y, v.z);
+    }
     return out;
   };
 }
@@ -336,7 +358,7 @@ export function makeOverlayFrame(ov, st) {
     const far = p && p.reachable ? ss(18, 26, Math.max(Math.abs(p.to[0] - seg.from[0]), Math.abs(p.to[1] - seg.from[1]))) : 0;
     const there = ms.phase === 'move' ? 1 - ss(0, 100, ms.move.at) : ms.phase === 'hold' ? ss(0, 250, ms.m - seg.tm.done) : 1;
     const steady = 1 - far * (1 - there);
-    ov.update({geo, labels: labels(list, inside, named, steady)});
+    ov.update({geo, labels: labels(list, inside, named, steady, x.cams)});
   };
 }
 
@@ -360,10 +382,11 @@ export function makePicture(st, ov) {
       xray: easedDisplay('xray', t, 0.7),
     };
     const [reach, back] = reachEase(disp.reach, t - flipAt('reach', t));
-    let cam = camAt(t, ms, {e: eased.explode, r: back, x: eased.xray});
-    if (look) cam = {...cam, az: cam.az + look.az, el: clamp(cam.el + look.el, 1, 89), d: cam.d * look.k};
-    st.frame({servo: ms.horn, offset: AS_WRITTEN, explode: eased.explode, xray: eased.xray, tx: ms.tx}, toRad(cam));
-    over({ms, view, eased, reach});
+    const q = {e: eased.explode, r: back, x: eased.xray};
+    const seen = (cam) => toRad(look ? {...cam, az: cam.az + look.az, el: clamp(cam.el + look.el, 1, 89), d: cam.d * look.k} : cam);
+    const now = seen(camAt(t, ms, q));
+    st.frame({servo: ms.horn, offset: AS_WRITTEN, explode: eased.explode, xray: eased.xray, tx: ms.tx}, now);
+    over({ms, view, eased, reach, cams: {rest: seen(camAt(t, ms, q, true)), now}});
   };
 }
 /** The camera's angles in radians, for the stage. */

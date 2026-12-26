@@ -50,7 +50,8 @@ export function createLayer(app) {
     },
     /**
      * The labels: a square, the name, a note, a thin leader to the part. Each is {name, sub, at: the part, label: the
-     * top left of its text, w: the text's width, side: -1 for the left column and 1 for the right, o: 0..1}.
+     * top left of its text, w: the text's width, side: -1 for the left column and 1 for the right, o: 0..1, rest:
+     * where the part was when the label was placed, if that is not where it is drawn}.
      */
     labels(list) {
       let lh = '';
@@ -60,9 +61,12 @@ export function createLayer(app) {
         const [ax, ay] = c.at;
         const [lx, ly] = c.label;
         const right = c.side > 0;
-        const under = right ? ax > lx - 12 : ax < lx + c.w + 12;
+        // which edge of the label the leader leaves by is settled where the label was placed from, so it does not
+        // change over as the camera sways
+        const [rx, ry] = c.rest ?? c.at;
+        const under = right ? rx > lx - 12 : rx < lx + c.w + 12;
         const ex = under ? (right ? lx + 3 : lx + c.w - 3) : right ? lx - 10 : lx + c.w + 10;
-        const ey = under ? (ay > ly ? ly + 28 : ly - 6) : ly + 5;
+        const ey = under ? (ry > ly ? ly + 28 : ly - 6) : ly + 5;
         lh += `<polyline points="${ax.toFixed(1)},${ay.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" fill="none" stroke="${C.ac}" stroke-width=".9" opacity="${c.o.toFixed(2)}"/><circle cx="${ax.toFixed(1)}" cy="${ay.toFixed(1)}" r="2.4" fill="${C.ac}" opacity="${c.o.toFixed(2)}"/>`;
         ch += `<div class="name" style="${right ? `left:${(lx - 7).toFixed(1)}px` : `right:${(FRAME.w - lx - c.w - 7).toFixed(1)}px;text-align:right`};top:${(ly - 4).toFixed(1)}px;opacity:${c.o.toFixed(2)}"><b style="${right ? '' : 'flex-direction:row-reverse'}"><i></i>${c.name}</b><span>${c.sub}</span></div>`;
       }
