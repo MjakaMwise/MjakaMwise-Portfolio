@@ -219,7 +219,8 @@ export function createConsole(app) {
   });
   add(`<div style="position:absolute;left:446px;top:817px;width:176px;height:27px;border-radius:4px;background:${C.track}"></div>`);
   const ptLine = add(`<div class="mo" style="position:absolute;left:456px;top:823px;font-size:11.4px;font-weight:600;letter-spacing:.2px;white-space:pre"></div>`);
-  const ptNote = add(`<div class="sm" style="position:absolute;left:636px;top:826px;letter-spacing:.8px;font-size:8.2px"></div>`);
+  // room for two lines: what the sketch makes of the point, and what the page does about it
+  const ptNote = add(`<div class="sm" style="position:absolute;left:636px;top:817px;width:402px;height:27px;display:flex;align-items:center;white-space:normal;line-height:11.5px;letter-spacing:.8px;font-size:8.2px"></div>`);
   btn.add = add(`<div class="bt" style="left:1050px;top:818px;width:104px;height:26px;border:none;background:${C.ac};color:#fff"></div>`);
 
   // ------------------------------------------------------------ footer

@@ -275,15 +275,16 @@ const SERVO_NAME = ['THE SHOULDER', 'THE ELBOW'];
 
 /**
  * What the sketch would do with a point of the visitor's, and whether the page will add it to the loop.
- * from: the servo angles the arm will be at when the point's turn comes; home: the first waypoint's angles after it.
+ * from: the servo angles the arm will be at when the point's turn comes; after: the first waypoint's angles, which
+ * follow it. A point out of reach may go in: the sketch prints why and skips it, and nothing moves.
  */
 export function judge(p, offsets, from, after) {
   const r = solveFor(5, p, offsets);
-  if (!r.reachable) return {r, ok: false, kind: 'stop', note: `solveIK() REFUSES IT · ${printFloat(r.ik.dist)} mm FROM THE SHOULDER, NOT ${FW.MIN_REACH} TO ${FW.MAX_REACH}`};
+  if (!r.reachable) return {r, ok: true, kind: 'stop', note: `OUT OF REACH: ${printFloat(r.ik.dist)} mm FROM THE SHOULDER, NOT ${FW.MIN_REACH} TO ${FW.MAX_REACH} · THE SKETCH SKIPS IT`};
   const hit = hitOnPath(from, r.to, offsets) ?? hitOnPath(r.to, after, offsets);
-  if (hit) return {r, ok: false, kind: 'stop', note: `NOT ADDED · THE DRAWN ARM WOULD HIT ${hit.toUpperCase()} · THE SKETCH HAS NO SUCH CHECK`};
+  if (hit) return {r, ok: false, kind: 'stop', note: `NOT ADDED: THE DRAWN ARM WOULD HIT ${hit.toUpperCase()} · THE SKETCH HAS NO SUCH CHECK`};
   const j = r.cut[0] ? 0 : r.cut[1] ? 1 : -1;
-  if (j >= 0) return {r, ok: true, kind: 'stop', note: `ACCEPTED, BUT ${SERVO_NAME[j]} IS CUT FROM ${r.raw[j]}° TO ${r.servo[j]}° · LANDS ${r.miss.toFixed(1)} mm AWAY`};
+  if (j >= 0) return {r, ok: true, kind: 'stop', note: `THE SKETCH TAKES IT, BUT ${SERVO_NAME[j]} IS CUT FROM ${r.raw[j]}° TO ${r.servo[j]}° · LANDS ${r.miss.toFixed(1)} mm AWAY`};
   return {r, ok: true, kind: 'ok', note: `IN REACH FOR THE SKETCH AND FOR THE SERVOS · LANDS ${r.miss.toFixed(1)} mm AWAY`};
 }
 
@@ -297,15 +298,16 @@ export function makeConsoleFrame(ui, st) {
 
   /**
    * x: {ms: the machine's state, run, view, display: {key: 0|1}, eased: {labels, targets, triangle, explode, xray},
-   *     reach: 0..1, cursor, rate, and on the live page: sliders (the visitor's), point: {inLoop}, board: {paused,
-   *     whatIf, reset}, mount: 0..1 while link 2 is off its horn}
+   *     reach: 0..1, cursor, rate, and on the live page: sliders (the visitor's), point: {inLoop, draft: whether
+   *     their point is drawn while it is not in the loop}, board: {paused, reset}, drawn: the two offsets the arm is
+   *     drawn with while link 2 is being put on its horn the other way}
    */
   return (T, x) => {
     const {ms, run} = x;
     const {seg} = ms;
     const offsets = seg.offsets ?? run.offsets;
     const p = seg.kind === 'pass' ? seg.p : null;
-    const now = pose(ms.horn, offsets);
+    const now = pose(ms.horn, x.drawn ?? offsets);
     const table = run.table;
     const rows = table.map((w, i) => {
       const r = solveFor(i, w, offsets);
@@ -329,6 +331,7 @@ export function makeConsoleFrame(ui, st) {
     const sliders = x.sliders ?? POINT0;
     const pt = [Math.round(sliders[0]), Math.round(sliders[1])];
     const inLoop = !!x.point?.inLoop;
+    const draft = !!x.sliders && !inLoop && x.point?.draft !== false;
     // the waypoint before the visitor's, whether or not theirs is in the table yet
     const before = FW.WAYPOINTS.length - 1;
     const from = solveFor(before, table[before], offsets).to;
@@ -397,7 +400,7 @@ export function makeConsoleFrame(ui, st) {
         }
       }
       // the visitor's point, while it is not one of the loop's: where it is, and the pose the sketch would ask for
-      if (x.sliders && !inLoop) {
+      if (draft) {
         const at = PJ(pt);
         if (at) geo.targets.yours = {at, kind: mine.kind, ghost: mine.r.reachable ? all([[0, 0], mine.r.asked.elbow, mine.r.asked.tip]) : null};
       }
@@ -450,7 +453,7 @@ export function makeConsoleFrame(ui, st) {
         points: rows.map((r, i) => ({p: table[i], cur: r.cur, bad: r.cur && ms.phase === 'hold' && r.bad})),
         asked: cutAt >= 0 ? p.asked : null,
         arm: {elbow: now.elbow, tip: now.tip},
-        yours: x.sliders && !inLoop ? {p: pt, kind: mine.kind} : null,
+        yours: draft ? {p: pt, kind: mine.kind} : null,
       },
       ikRows: p ? [[`${p.ik.dist.toFixed(1)} mm`, !p.reachable], [p.reachable ? deg1(p.ik.toTarget) : '–'], [p.reachable ? deg1(p.ik.setBack) : '–']] : [['–'], ['–'], ['–']],
       angRows: [0, 1].map((j) => (p && p.reachable ? [`${printFloat(j ? p.ik.theta2 : p.ik.theta1, 1)}°`, `${p.servo[j]}°`, p.cut[j]] : ['–', '–', false])),
@@ -468,7 +471,7 @@ export function makeConsoleFrame(ui, st) {
       display: x.display,
       board: {paused: !!x.board?.paused, reset: !!x.board?.reset, whatIf: offsets[1] !== FW.OFFSET, note: offsets[1] !== FW.OFFSET ? 'WHAT IF · NOT THE SKETCH AS WRITTEN' : 'AS WRITTEN: BOTH OFFSETS ARE 90'},
       sliders,
-      point: {line: `{${pt[0].toFixed(1)}, ${pt[1].toFixed(1)}}`, note: [inLoop ? `WAYPOINT ${table.length - 1} OF THE LOOP · ${mine.note}` : mine.note, mine.kind], inLoop},
+      point: {line: `{${pt[0].toFixed(1)}, ${pt[1].toFixed(1)}}`, note: [inLoop ? `IN THE LOOP AS WAYPOINT ${table.length - 1} · ${mine.note}` : mine.note, mine.kind], inLoop},
       geo,
       callouts: labels(list, inside, named, steady),
       cursor: x.cursor,

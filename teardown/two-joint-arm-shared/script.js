@@ -188,9 +188,11 @@ export const LAP = (() => {
 /** The tour runs three laps of the loop, so the film ends as it began. */
 export const LAPS = 3;
 export const DURATION = (LAPS * LAP) / 1000;
-/** The tour's machine: the loop long since under way. It starts a lap early, so the monitor and the path are full. */
+/** The loop long since under way: a run that starts a lap before time 0, so the monitor and the path are full. */
+export const steadyRun = () => makeRun({t0: -LAP, from: lastPose(), prev: lastPose()});
+/** The tour's machine. */
 export const TOUR_RUN = (() => {
-  const run = makeRun({t0: -LAP, from: lastPose(), prev: lastPose()});
+  const run = steadyRun();
   extend(run, LAPS * LAP + 1);
   return run;
 })();
