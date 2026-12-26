@@ -8,12 +8,20 @@ import {
   useMotionValueEvent,
   useScroll,
 } from "motion/react";
+import Link from "next/link";
 import React, { createContext, useContext, useEffect, useState } from "react";
 
 type Props = { children: React.ReactNode; className?: string };
 
 /** True once the page has scrolled and the bar should shrink into a pill. */
 const Scrolled = createContext(false);
+
+/**
+ * A link in the bar. One to a place on this page ("#work") is a plain anchor, which the rail knows
+ * how to follow into a pinned scene. Anything else is another page, and goes by the router.
+ */
+export const NavLink = ({ href, ...rest }: Omit<React.ComponentProps<"a">, "href"> & { href: string }) =>
+  href.startsWith("#") ? <a href={href} {...rest} /> : <Link href={href} {...rest} />;
 
 const spring = { type: "spring", stiffness: 200, damping: 40 } as const;
 const pill = "rounded-full border-2 border-transparent transition-colors duration-200";
@@ -51,19 +59,26 @@ export const NavItems = ({
   items,
   className,
 }: {
-  items: { name: string; link: string }[];
+  /** `current` marks the page the visitor is on. */
+  items: { name: string; link: string; current?: boolean }[];
   className?: string;
 }) => {
   const [hovered, setHovered] = useState<number | null>(null);
   return (
     <nav aria-label="Main" onMouseLeave={() => setHovered(null)} className={cn("flex font-semibold", className)}>
       {items.map((item, idx) => (
-        <a key={item.link} href={item.link} onMouseEnter={() => setHovered(idx)} className="relative rounded-full px-4 py-2">
+        <NavLink
+          key={item.link}
+          href={item.link}
+          aria-current={item.current ? "page" : undefined}
+          onMouseEnter={() => setHovered(idx)}
+          className="group relative rounded-full px-4 py-2"
+        >
           {hovered === idx && (
             <motion.span layoutId="hovered" className="absolute inset-0 rounded-full bg-[var(--ink)]/10" />
           )}
-          <span className="relative">{item.name}</span>
-        </a>
+          <span className="relative decoration-2 underline-offset-4 group-aria-[current=page]:underline">{item.name}</span>
+        </NavLink>
       ))}
     </nav>
   );
@@ -125,8 +140,9 @@ export const MobileNavToggle = ({ isOpen, onClick }: { isOpen: boolean; onClick:
   </button>
 );
 
-export const NavbarLogo = ({ children, className }: Props) => (
-  <a href="#top" className={cn("display-sm py-1 text-xl", className)}>
+/** The name in the bar, which goes to the top of the home page: "#top" there, "/" from anywhere else. */
+export const NavbarLogo = ({ children, className, href = "#top" }: Props & { href?: string }) => (
+  <NavLink href={href} className={cn("display-sm py-1 text-xl", className)}>
     {children}
-  </a>
+  </NavLink>
 );

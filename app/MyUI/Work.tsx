@@ -1,3 +1,4 @@
+import { total } from "@/lib/catalogue";
 import { ActRobot } from "./ActRobot";
 import { ActSpace } from "./ActSpace";
 import { ActWeb } from "./ActWeb";
@@ -15,7 +16,8 @@ export function Work() {
       <ActWeb />
       <ActSpace />
       <ActRobot />
-      <Bench />
+      {/* The count is worked out here, on the server, so the list's own words stay out of the bench's script. */}
+      <Bench total={total} />
     </section>
   );
 }

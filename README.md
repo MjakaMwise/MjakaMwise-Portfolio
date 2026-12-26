@@ -13,8 +13,8 @@ Then open http://localhost:3000.
 
 ## Change the content
 
-- `lib/site.ts`: name, contact links, the statement, projects, the smaller builds, tools and
-  volunteering. A contact link left empty is hidden.
+- `lib/site.ts`: name, contact links, the statement, projects, the smaller builds, the rest of
+  the work, tools and volunteering. A contact link left empty is hidden.
 - `app/assets/work/`: screenshots of the projects in the three acts.
 - `app/assets/builds/`: screenshots of the smaller builds.
 
@@ -23,8 +23,11 @@ or `robot`. A new web project joins the others on the device that stays put. The
 are each built around their one project (`app/MyUI/ActSpace.tsx` and `app/MyUI/ActRobot.tsx`), so
 a second project there needs a place made for it.
 
-Anything else goes on the bench: add it to `builds` in `lib/site.ts` and it gets a card. See
-[The bench](#the-bench).
+Anything else worth a picture goes on the bench: add it to `builds` in `lib/site.ts` and it gets
+a card. See [The bench](#the-bench).
+
+Work that only needs a line goes in `more`, which puts it on [the full list](#the-full-list) and
+nowhere else.
 
 ## The story
 
@@ -150,3 +153,23 @@ where a link to it (`#snake`, say) or the Tab key lands. The cards are fitted to
 window a phone always shows. A short window drops the rule, and a small one sets the words
 tighter; both rules are at the end of the bench's styles in `app/globals.css`. Plain, the cards
 are a grid.
+
+## The full list
+
+`/projects` (`app/projects/page.tsx`, drawn by `app/MyUI/Catalogue.tsx`) lists everything in
+`projects`, `builds` and `more` as numbered rows with no pictures. `lib/catalogue.ts` puts them
+together. The menu links to it, and so does the line that ends the bench.
+
+- The headings are `groups` in `lib/site.ts`, in the order they come on the page. Every project,
+  build and entry names its heading as `group`, and a heading with nothing under it is left out.
+- Under a heading the projects come first, then the builds, then the entries from `more`, each in
+  the order `lib/site.ts` has them.
+- A row for something the story tells has its title marked in yellow and a link back to where it
+  is told, so its `id` must be the one it has on the home page. No `id` may be used twice, and
+  none may be the same as a heading's key.
+- An entry in `more` needs a `kind`, a `title`, a `summary` and its `tech`. Leave `code` out where
+  the repository is private and the row says "Code is private". `live` adds a link, labelled
+  "Visit site" unless `liveLabel` says otherwise.
+
+The counts on that page and at the end of the bench are worked out from the lists, so nothing
+else needs changing when one grows. The rule at the top of the page draws a tick for every row.

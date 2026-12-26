@@ -52,9 +52,28 @@ export const acts = {
 
 export type Act = keyof typeof acts;
 
+/**
+ * The headings of the full list at /projects, in the order they come on that page. Every project,
+ * build and entry below names the one it belongs under.
+ */
+export const groups = {
+  machines: { title: "Robots, vision and 3D", lead: "Code that moves something, or watches a hand move." },
+  learning: { title: "Learning and civics", lead: "For classrooms, revision and knowing how the country is run." },
+  health: { title: "Health", lead: "Clinics, wards and the queue outside them." },
+  money: { title: "Money", lead: "Sending it, and reading the markets." },
+  business: { title: "Running a business", lead: "Stock, staff, customers and the till." },
+  sites: { title: "Sites for others", lead: "For a company, an organisation or one person." },
+  small: { title: "Small tools and games", lead: "Made to scratch an itch, or for the fun of it." },
+};
+
+export type Group = keyof typeof groups;
+
 export type Project = {
   id: string;
   act: Act;
+  /** Its heading on the full list, and what sort of thing it is, in a word or two. */
+  group: Group;
+  kind: string;
   title: string;
   summary: string;
   tech: string[];
@@ -70,6 +89,8 @@ export const projects: Project[] = [
   {
     id: "fahamu-kenya",
     act: "web",
+    group: "learning",
+    kind: "Web app",
     title: "Fahamu Kenya",
     summary:
       "Who governs you, and what are they paid? Fahamu maps Kenya’s government from the President to the village elder: all 47 counties, 349 MPs, official salary figures, the constitution, and a quiz to test what you learned.",
@@ -82,6 +103,8 @@ export const projects: Project[] = [
   {
     id: "simlab-kenya",
     act: "web",
+    group: "sites",
+    kind: "Website",
     title: "SIM-Lab Kenya",
     summary:
       "The website for a Mombasa science lab that gets students out of the textbook and into hands-on STEM programmes.",
@@ -94,6 +117,8 @@ export const projects: Project[] = [
   {
     id: "afya-pochi",
     act: "web",
+    group: "health",
+    kind: "Prototype",
     title: "Afya Pochi",
     summary:
       "An interactive prototype where families earn points for vaccines and check-ups, then spend them on healthcare. Parents and clinic staff each get their own portal.",
@@ -107,6 +132,8 @@ export const projects: Project[] = [
   {
     id: "robotic-arm",
     act: "robot",
+    group: "machines",
+    kind: "Firmware and simulator",
     title: "Robotic arm",
     summary:
       "Give it a point in space and it works out the joint angles to get there. Arduino firmware for a two-joint arm, plus a simulator that runs in the browser.",
@@ -118,6 +145,8 @@ export const projects: Project[] = [
   {
     id: "smart-home",
     act: "space",
+    group: "machines",
+    kind: "3D scene",
     title: "3D smart home",
     summary:
       "A living room you control from your phone. Draw the curtains, spin the fan or kill the lights, and the 3D scene on your computer follows in real time.",
@@ -136,6 +165,8 @@ export const bench = {
 
 export type Build = {
   id: string;
+  /** Its heading on the full list. */
+  group: Group;
   /** What sort of thing it is, in a word or two. */
   kind: string;
   title: string;
@@ -156,6 +187,7 @@ export type Build = {
 export const builds: Build[] = [
   {
     id: "chemistry-lab",
+    group: "learning",
     kind: "Web app",
     title: "Virtual Chemistry Lab",
     summary:
@@ -168,6 +200,7 @@ export const builds: Build[] = [
   },
   {
     id: "president-for-a-day",
+    group: "learning",
     kind: "Game",
     title: "President for a Day",
     summary:
@@ -179,6 +212,7 @@ export const builds: Build[] = [
   },
   {
     id: "hand-mouse",
+    group: "machines",
     kind: "Computer vision",
     title: "Hand-gesture mouse",
     summary:
@@ -190,6 +224,7 @@ export const builds: Build[] = [
   },
   {
     id: "bluetooth-arm",
+    group: "machines",
     kind: "Robot firmware",
     title: "Bluetooth arm",
     summary:
@@ -201,6 +236,7 @@ export const builds: Build[] = [
   },
   {
     id: "study-companion",
+    group: "learning",
     kind: "Study aid",
     title: "IAR 600 Study Companion",
     summary:
@@ -212,6 +248,7 @@ export const builds: Build[] = [
   },
   {
     id: "ssh-setup",
+    group: "small",
     kind: "Command line",
     title: "ssh-setup",
     summary:
@@ -223,6 +260,7 @@ export const builds: Build[] = [
   },
   {
     id: "snake",
+    group: "small",
     kind: "Game",
     title: "Snake",
     summary:
@@ -234,6 +272,255 @@ export const builds: Build[] = [
     live: "https://mjakamwise.github.io/VJSnake-Game/",
     liveLabel: "Play it",
     code: "https://github.com/MjakaMwise/VJSnake-Game",
+  },
+];
+
+/**
+ * The rest of the work, which is only on the full list at /projects: a line each, and no picture.
+ * Leave `code` out where the repository is private, and the entry says that it is. The summary
+ * says plainly how far a thing has got, so screens with no back end are called screens.
+ */
+export type Entry = {
+  id: string;
+  group: Group;
+  /** What sort of thing it is, in a word or two. */
+  kind: string;
+  title: string;
+  summary: string;
+  tech: string[];
+  /** Somewhere to try it, and what to call the link. */
+  live?: string;
+  liveLabel?: string;
+  code?: string;
+};
+
+export const more: Entry[] = [
+  {
+    id: "sign-language",
+    group: "machines",
+    kind: "Computer vision",
+    title: "Sign-language interpreter",
+    summary:
+      "Hold a hand up to the webcam and the page names its shape. MediaPipe finds the hand’s 21 points, and rules about which fingers are up tell eight shapes apart so far, among them the ASL letters A, L, V, W and Y.",
+    tech: ["React", "TypeScript", "MediaPipe"],
+  },
+  {
+    id: "nilatext",
+    group: "learning",
+    kind: "School system",
+    title: "Nilatext school portal",
+    summary:
+      "A school’s records in one place: classes, attendance, marks, reports and fee records. Teachers, parents and students join by invitation and see only what is theirs, and it is the database that enforces that, not the page. It has tests.",
+    tech: ["React", "Supabase", "PostgreSQL", "Tailwind CSS"],
+    live: "https://nila-next.vercel.app",
+    code: "https://github.com/MjakaMwise/NilaNext",
+  },
+  {
+    id: "simlab-platform",
+    group: "learning",
+    kind: "School platform",
+    title: "SIM-Lab STEM platform",
+    summary:
+      "SIM-Lab with a sign-in. Students register and wait to be approved; then admins, teachers, staff, students and parents each get a dashboard of their own, with lessons, badges and messages.",
+    tech: ["Next.js", "TypeScript", "Supabase", "Tailwind CSS"],
+    code: "https://github.com/MjakaMwise/Simlab2.1",
+  },
+  {
+    id: "course-finder",
+    group: "learning",
+    kind: "Web app",
+    title: "Course finder",
+    summary:
+      "Type in your KCSE grades and see which university courses you meet the requirements for, then save the ones you like. Supabase functions do the matching and load the course data. A third function takes payment through M-Pesa: it is written, but the pay button doesn’t call it yet.",
+    tech: ["React", "TypeScript", "Supabase", "M-Pesa API"],
+  },
+  {
+    id: "hospital",
+    group: "health",
+    kind: "Hospital system",
+    title: "Hospital, ambulance and queue",
+    summary:
+      "Three systems behind one sign-in: a hospital with wards, a lab, a pharmacy, surgery and billing; ambulance dispatch and fleet; and a patient queue with a display board. The database is built, with triggers that keep stock, bills and queues in step, but the screens don’t read from it yet: they show sample data.",
+    tech: ["React", "TypeScript", "Supabase", "PostgreSQL"],
+    code: "https://github.com/MjakaMwise/Hospital-Managment-System",
+  },
+  {
+    id: "pharmacy",
+    group: "health",
+    kind: "Front end",
+    title: "Pharmacy management",
+    summary:
+      "Screens for running a pharmacy: the drug catalogue, stock and expiry dates, prescriptions and refill reminders, sales, insurance claims, purchase orders and controlled substances. In one of its two versions, sign-in and profiles are wired to Supabase. Everything else shows sample data.",
+    tech: ["React", "TypeScript", "Supabase", "Recharts"],
+  },
+  {
+    id: "pesa",
+    group: "money",
+    kind: "Web app",
+    title: "Pesa",
+    summary:
+      "A mobile-money wallet. Set a PIN, then find someone by name, phone number or QR code and send them money, top up, withdraw and keep the receipt. Account tiers set daily limits, and notifications arrive live. The transfers are real database transactions, but no bank is connected, so the money isn’t real.",
+    tech: ["TanStack Start", "TypeScript", "Supabase", "Zustand"],
+  },
+  {
+    id: "signal-bot",
+    group: "money",
+    kind: "Telegram bot",
+    title: "Forex signal bot",
+    summary:
+      "Ask it about a currency pair and it answers BUY, SELL or HOLD. Indicators such as RSI, MACD and Bollinger Bands each cast a vote on live prices, and the reply says how many of them agree. It can also send signals on a timer.",
+    tech: ["Python", "Telegram", "pandas"],
+  },
+  {
+    id: "trading-screens",
+    group: "money",
+    kind: "Front end",
+    title: "Trading screens",
+    summary:
+      "The front end of a trading platform: markets, a trade ticket, a cashier and analytics. Prices tick live over Deriv’s WebSocket API; accounts and trades are sample data.",
+    tech: ["React", "TypeScript", "WebSocket", "Recharts"],
+  },
+  {
+    id: "forex-course",
+    group: "money",
+    kind: "Course",
+    title: "Forex course",
+    summary:
+      "A beginner’s course in trading, in two parts: a guide set like a printed book, and a study app with ten sections, a quiz on each, notes, scores and badges to earn.",
+    tech: ["React", "TypeScript", "Supabase"],
+  },
+  {
+    id: "loyalty-points",
+    group: "business",
+    kind: "Shop system",
+    title: "Loyalty points",
+    summary:
+      "Staff enter a purchase against a customer’s phone number, and the customer earns points to spend later. It handles several stores, staff roles from admin to viewer, and reports. There are two versions: the public one on Firebase, and a later one on Supabase.",
+    tech: ["React", "TypeScript", "Firebase", "Supabase"],
+    code: "https://github.com/MjakaMwise/SimpleStoreManagementSytem",
+  },
+  {
+    id: "minimart-pos",
+    group: "business",
+    kind: "Phone app",
+    title: "MiniMart POS",
+    summary:
+      "A till for a small shop, on a phone: ring up sales, record deliveries from suppliers and watch the stock, with a warning when something runs low. Everything is kept in a database on the phone, with no server. In English, Spanish and French.",
+    tech: ["React Native", "Expo", "WatermelonDB", "TypeScript"],
+    code: "https://github.com/MjakaMwise/MiniPOS",
+  },
+  {
+    id: "customize",
+    group: "business",
+    kind: "Shop and server",
+    title: "Customize",
+    summary:
+      "A showroom for flowers and house plants. Photograph your room, tap something you know the size of, and see a plant standing there at its true height before you buy. A Rust server keeps accounts, a shop admin and demo orders, and ranks the catalogue by what you have looked at. An Android wrapper puts it on a phone.",
+    tech: ["Rust", "axum", "PostgreSQL", "JavaScript", "Android"],
+    code: "https://github.com/MjakaMwise/project_alpha",
+  },
+  {
+    id: "hr",
+    group: "business",
+    kind: "Front end",
+    title: "HR management",
+    summary:
+      "Eighteen screens for a people team: employee records, recruitment, attendance, payroll, performance, training, benefits, discipline and exits, plus a self-service page for staff. A front end only, on sample data.",
+    tech: ["React", "TypeScript", "Recharts"],
+  },
+  {
+    id: "loans",
+    group: "business",
+    kind: "Front end",
+    title: "Loan management",
+    summary:
+      "A loan from start to finish, in screens: products, applications, credit assessment, disbursement, repayments, collateral and bad loans. A front end only, on sample data.",
+    tech: ["React", "TypeScript", "Recharts"],
+  },
+  {
+    id: "jsecurity",
+    group: "sites",
+    kind: "Company site",
+    title: "JSecurity",
+    summary:
+      "A security company’s site that opens like a control room starting up, with a CCTV animation, services, a blog and reviews. Behind it is an admin for all of that, with staff roles, two-step sign-in and an audit log. The repository is the front end: without its API it runs on sample data.",
+    tech: ["React", "TypeScript", "TanStack Query", "anime.js"],
+    live: "https://j-security.vercel.app",
+    code: "https://github.com/MjakaMwise/JSecurity",
+  },
+  {
+    id: "felix-malombe",
+    group: "sites",
+    kind: "Personal site",
+    title: "Felix Malombe",
+    summary:
+      "Five pages for an education leader and speaker, in plain HTML and CSS with no framework. nginx serves it from a Docker container, and one script moves it to a new domain, then checks the DNS and the certificate.",
+    tech: ["HTML", "CSS", "Docker", "nginx"],
+    live: "https://felix-portfolio-bay.vercel.app/Felix-Portfolio/",
+    code: "https://github.com/MjakaMwise/Felix-Malombe-Portfolios",
+  },
+  {
+    id: "nurturing-stars",
+    group: "sites",
+    kind: "Organisation site",
+    title: "Nurturing Stars",
+    summary:
+      "A site for a community organisation in Mombasa that mentors young people: its mission, its vision and its leaders, in cards that move. The same repository holds a slide show that introduces robotics.",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS", "Motion"],
+    code: "https://github.com/MjakaMwise/Nurturing-Stars-Organisation-Website-NSO-",
+  },
+  {
+    id: "bahari-studio",
+    group: "sites",
+    kind: "Landing page",
+    title: "Bahari Studio",
+    summary:
+      "A landing page for an art studio that blends Swahili coastal heritage with modern design. Its pictures drift past at different depths, and you can scroll with your hand: raise a finger to the webcam to go up, close your fist to go down.",
+    tech: ["Next.js", "Tailwind CSS", "Motion", "MediaPipe"],
+    code: "https://github.com/MjakaMwise/Bahari-studio",
+  },
+  {
+    id: "nale",
+    group: "small",
+    kind: "Chat",
+    title: "Nale",
+    summary:
+      "One chat room for everybody. Open the page, pick a name and write, and every message appears on all screens at once. A plain web page on Firebase with no accounts, and tests for the chat and for its database rules.",
+    tech: ["JavaScript", "Firebase", "Playwright"],
+    live: "https://mjakamwise.github.io/Nale/",
+    liveLabel: "Open it",
+    code: "https://github.com/MjakaMwise/Nale",
+  },
+  {
+    id: "sambaza",
+    group: "small",
+    kind: "Desktop tool",
+    title: "Sambaza",
+    summary:
+      "Shows your screen on another device. A small Python program streams it over your network behind a password it makes up each time, and gives a code for opening the stream from a TV.",
+    tech: ["Python", "PyAutoGUI", "CustomTkinter"],
+    code: "https://github.com/MjakaMwise/Sambaza",
+  },
+  {
+    id: "top-51",
+    group: "small",
+    kind: "Joke page",
+    title: "Top 51 Guinness World Records",
+    summary:
+      "Fifty world records told very seriously, and a fifty-first that is in no book. One HTML file, with a loading show you can skip. It has nothing to do with Guinness World Records.",
+    tech: ["HTML", "CSS", "JavaScript"],
+    live: "https://mjakamwise.github.io/thekenyanguinnesworldrecord/",
+    liveLabel: "Read it",
+    code: "https://github.com/MjakaMwise/thekenyanguinnesworldrecord",
+  },
+  {
+    id: "amal-huai",
+    group: "small",
+    kind: "AI assistant",
+    title: "Amal Huai",
+    summary:
+      "A chat assistant with a name and a manner of its own. A Supabase function passes the conversation to a Gemini model and streams the answer back. Conversations are saved in your browser, and the page installs like an app.",
+    tech: ["React", "TypeScript", "Supabase", "Gemini"],
   },
 ];
 

@@ -1,6 +1,7 @@
 "use client";
 import { motion, useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
 import { type CSSProperties, type FocusEvent, useRef, useState } from "react";
 import { bench, builds, links } from "@/lib/site";
 import { chapterTop, isStory } from "@/lib/story";
@@ -17,8 +18,10 @@ const two = (count: number) => String(count).padStart(2, "0");
  *
  * The sheet is the window at its tallest. The stage inside it is the part a phone always shows,
  * whatever its toolbars are doing, and the cards are fitted to that.
+ *
+ * `total` is how many projects the full list at /projects has, for the line that ends the bench.
  */
-export function Bench() {
+export function Bench({ total }: { total: number }) {
   const scene = useRef<HTMLDivElement>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: scene, offset: ["start start", "end end"] });
@@ -93,8 +96,12 @@ export function Bench() {
         </div>
       </div>
 
-      <p className="wrap pt-14 pb-20 text-xl leading-relaxed sm:pt-16 sm:pb-24 sm:text-2xl sm:leading-relaxed">
-        Everything public is on{" "}
+      <p className="wrap pt-14 pb-20 text-xl leading-relaxed text-pretty sm:pt-16 sm:pb-24 sm:text-2xl sm:leading-relaxed">
+        There is more than fits in a story:{" "}
+        <Link className="link font-semibold" href="/projects">
+          all {total} projects are on one list
+        </Link>
+        . Everything public is on{" "}
         <a className="link font-semibold" href={links.github}>
           my GitHub
         </a>
