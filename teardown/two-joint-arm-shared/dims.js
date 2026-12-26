@@ -1,5 +1,5 @@
-// Every drawn dimension, in centimetres, in one place: the 3D model (arm.js) builds from these and the page's
-// collision guard (clearance.js) tests the same ones, so the two cannot disagree. No three.js in here.
+// Every drawn dimension, in centimetres, in one place: the 3D model (arm.js) builds from these and the
+// collision test (clearance.js) tests the same ones, so the two cannot disagree. No three.js in here.
 //
 // The two lengths that set the motion come from the sketch (firmware.js): 120 mm from the shoulder to the elbow and
 // 90 mm from the elbow to the tip. The servo sizes follow the repository's wiring notes, which suggest an MG996R at

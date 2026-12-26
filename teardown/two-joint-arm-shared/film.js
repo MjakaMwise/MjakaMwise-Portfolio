@@ -1,25 +1,25 @@
-// TWO-JOINT IK ARM, the film: the arm (arm.js) on its bench (stage.js) under the console (console.js), running the
-// sketch's own loop in real time (script.js). Nobody drives the arm; the operator only walks the views and the display
-// modes: the parts, the solve on the plane the tip moves in, what each servo can reach, the elbow servo from the
-// inside as it comes to the end of its travel, the exploded stack, the wiring. A pure function of t.
+// TWO-JOINT IK ARM, the picture: the arm (arm.js) on its bench (stage.js), with the sketch's own geometry drawn over
+// it (overlay.js), running the sketch's loop in real time (script.js). Nobody drives the arm. The tour walks the
+// views and the display modes: the parts, the solve on the plane the tip moves in, what each servo can reach, the
+// elbow servo from the inside as it comes to the end of its travel, the wiring, the exploded stack. draw(t) is a pure
+// function of the tour's time; the film records it and the page plays it.
 import {runSim} from 'teardown-kit/runtime.js';
-import {hitOnPath} from './clearance.js';
-import {createConsole} from './console.js';
+import {FRAME} from '../shared/frame.js';
 import {BENCH, DIM, RATIO} from './dims.js';
 import {FW, pose, printFloat} from './firmware.js';
-import {AS_WRITTEN, bandOf, BLEND, displayAt, DURATION, easedDisplay, flipAt, nameOf, reachEase, SCRIPT, solve, ss, TOUR_RUN, tourAt, viewAt, viewsOfTour} from './script.js';
+import {createOverlay} from './overlay.js';
+import {AS_WRITTEN, bandOf, BLEND, displayAt, DURATION, easedDisplay, flipAt, nameOf, reachEase, solve, ss, tourAt, viewAt, viewsOfTour} from './script.js';
 import {createArmStage} from './stage.js';
 
 export const DEFAULTS = {duration: DURATION, fps: 60, theme: 'light', hud: {enabled: false, title: 'Two-joint IK arm', subtitle: ''}, director: {enabled: false}, watermark: ''};
-// the stage between the panels: where the picture is centred, and where labels may sit
-export const FREE = {x0: 345, x1: 1272, y0: 118, y1: 742, cx: 809, cy: 428};
-const SX = FREE.cx - 800;
-const SY = FREE.cy - 450;
+// Where labels may stand on the frame, in its px. The two columns keep inside the frame's safe middle, and
+// nothing is named within 42 px of the top or the bottom.
+const NAMES = {xl: 296, xr: 829, y0: 46, y1: 556, close: 215};
+/** A part is named only while it is this far inside the frame. */
+const SEEN = {x0: 56, x1: 1064, y0: 17, y1: 621};
 const D2R = Math.PI / 180;
 /** The deck's top face in the sketch's frame, mm: nothing is drawn on the plane below it. */
 const FLOOR = -(BENCH - DIM.deck.t) * 10;
-/** Where the visitor's point rests until it is moved. */
-export const POINT0 = [120, 120];
 
 // ------------------------------------------------------------ views
 // Scene coordinates are the sketch's x and y in cm with the bench at y = 0, and z toward the viewer. u = seconds on
@@ -31,25 +31,24 @@ const sway = (t, n, phase = 0) => Math.sin((2 * Math.PI * n * t) / DURATION + ph
 const mix = (a, b, k) => a + (b - a) * k;
 const Q0 = {e: 0, r: 0, x: 0};
 /** The frame that holds everything solveIK() accepts: the 210 mm ring down to the bench. */
-const WIDE = {tx: 0.2, ty: 15.9, tz: 0, d: 96};
+const WIDE = {tx: 0.2, ty: 15.1, tz: 0, d: 108};
 const elbowOf = (s) => {
-  const p = pose(s.horn, s.seg.offsets ?? AS_WRITTEN);
+  const p = pose(s.horn, AS_WRITTEN);
   return [p.elbow[0] / 10, BENCH + p.elbow[1] / 10, p.t1];
 };
 export const VIEW_FN = {
-  arm: (u, s, t, {e, r} = Q0) => ({tx: mix(2.4 + 0.4 * e, WIDE.tx, r), ty: mix(12.6 - 1.2 * e, WIDE.ty, r), tz: mix(0.5 + 1.6 * e, WIDE.tz, r), az: 24 + 3 * sway(t, 3) + 12 * e, el: 12 + 1.2 * sway(t, 2, 1) + 3 * e, d: mix(84 + 3 * e, WIDE.d, r), sx: SX, sy: SY}),
+  // pulled apart the waypoints are put away and the arm is all there is to see, so the camera comes closer and looks lower
+  arm: (u, s, t, {e, r} = Q0) => ({tx: mix(2.4 + 0.4 * e, WIDE.tx, r), ty: mix(12.2 - 2.2 * e, WIDE.ty, r), tz: mix(0.5 + 1.6 * e, WIDE.tz, r), az: 24 + 3 * sway(t, 3) + 12 * e, el: 12 + 1.2 * sway(t, 2, 1) + 3 * e, d: mix(90 - 6 * e, WIDE.d, r)}),
   // square on to the plane the arm moves in: the solve is drawn on it
-  plane: (u, s, t, {e, r} = Q0) => ({tx: mix(2.6, WIDE.tx, r), ty: mix(12.7, WIDE.ty + 0.1, r), tz: 0, az: 1.6 * sway(t, 3), el: 3 + 0.8 * sway(t, 2, 1), d: mix(84 + 8 * e, WIDE.d, r), sx: SX, sy: SY}),
-  // the shoulder servo in its stand, from the horn side
-  shoulder: (u, s, t, {e, r, x} = Q0) => ({tx: mix(0.5, WIDE.tx, r), ty: mix(BENCH - 1.0, WIDE.ty, r), tz: mix(-0.6 + 1.2 * e, WIDE.tz, r), az: 40 + 4 * sway(t, 3), el: mix(15, 12, r), d: mix(36 - 7 * x + 12 * e, WIDE.d, r), sx: SX, sy: SY}),
+  plane: (u, s, t, {e, r} = Q0) => ({tx: mix(2.6, WIDE.tx, r), ty: mix(12.6, WIDE.ty + 0.1, r), tz: 0, az: 1.6 * sway(t, 3), el: 3 + 0.8 * sway(t, 2, 1), d: mix(88 + 8 * e, WIDE.d, r)}),
   // the elbow servo, kept in the middle of the picture as the first link carries it round
   elbow: (u, s, t, {e, r, x} = Q0) => {
     const [ex, ey, t1] = elbowOf(s);
     // the middle of the servo's case, which lies back along the first link from the shaft. From the side the servo
     // shows behind the link; for the x-ray the camera comes round to the front, where the bench is behind it
-    return {tx: mix(ex - 0.5 * Math.cos(t1), WIDE.tx, r), ty: mix(ey - 0.5 * Math.sin(t1), WIDE.ty, r), tz: mix(0.6 + 1.2 * e, WIDE.tz, r), az: 48 - 24 * x + 4 * sway(t, 3), el: mix(13 - 5 * x, 12, r), d: mix(38 - 14 * x + 12 * e, WIDE.d, r), sx: SX, sy: SY};
+    return {tx: mix(ex - 0.5 * Math.cos(t1), WIDE.tx, r), ty: mix(ey - 0.5 * Math.sin(t1), WIDE.ty, r), tz: mix(0.6 + 1.2 * e, WIDE.tz, r), az: 48 - 24 * x + 4 * sway(t, 3), el: mix(13 - 5 * x, 12, r), d: mix(38 - 14 * x + 12 * e, WIDE.d, r)};
   },
-  board: (u, s, t, {e, r} = Q0) => ({tx: mix(-7.2, WIDE.tx, r), ty: mix(1.2, WIDE.ty, r), tz: mix(-0.4, WIDE.tz, r), az: mix(-20, 0, r) + 4 * sway(t, 3), el: mix(37, 12, r), d: mix(44 + 4 * e, WIDE.d, r), sx: SX, sy: SY}),
+  board: (u, s, t, {e, r} = Q0) => ({tx: mix(-7.2, WIDE.tx, r), ty: mix(1.2, WIDE.ty, r), tz: mix(-0.4, WIDE.tz, r), az: mix(-20, 0, r) + 4 * sway(t, 3), el: mix(37, 12, r), d: mix(47.5 + 4 * e, WIDE.d, r)}),
 };
 const wrap = (d) => ((((d + 180) % 360) + 360) % 360) - 180;
 export const blend = (a, b, k) => {
@@ -72,41 +71,6 @@ export const camAt = (t, s, q = Q0) => {
   }
   return cur;
 };
-
-// ------------------------------------------------------------ the operator's pointer
-// between clicks it rests in the gutter beside the bottom panel, clear of the arm and its labels
-const REST = [[1228, 776], [1236, 812], [1224, 842]];
-export function makeCursor(ui) {
-  const EV = SCRIPT.filter((e) => e.t > 0).map((e) => ({t: e.t, spot: ui.spots[e.view ?? e.display]}));
-  const WP = [[0, ...REST[0]]];
-  EV.forEach((e, i) => {
-    WP.push([e.t - 0.16, ...e.spot], [e.t + 0.22, ...e.spot]);
-    const next = EV[i + 1]?.t ?? DURATION;
-    if (next - e.t > 2.1) WP.push([e.t + 1.15, ...REST[i % REST.length]]);
-  });
-  WP.push([DURATION, ...REST[0]]);
-  return (t) => {
-    let i = 0;
-    while (i < WP.length - 2 && t > WP[i + 1][0]) i++;
-    const [t0, x0, y0] = WP[i];
-    const [t1, x1, y1] = WP[i + 1];
-    const k = ss(t0, t1, t);
-    const len = Math.hypot(x1 - x0, y1 - y0);
-    const bow = Math.sin(Math.PI * k) * Math.min(24, len * 0.07);
-    let press = false;
-    let ring = 0;
-    let rx = 0;
-    let ry = 0;
-    for (const e of EV) {
-      if (t >= e.t - 0.07 && t < e.t + 0.09) press = true;
-      if (t >= e.t && t < e.t + 0.55) {
-        ring = 1 - (t - e.t) / 0.55;
-        [rx, ry] = e.spot;
-      }
-    }
-    return {x: x0 + (x1 - x0) * k + (len ? (-(y1 - y0) / len) * bow : 0), y: y0 + (y1 - y0) * k + (len ? ((x1 - x0) / len) * bow : 0), press, ring, ringX: rx, ringY: ry};
-  };
-}
 
 // ------------------------------------------------------------ the labels
 // side: which column a label stands in, -1 left or 1 right, and it never leaves it. Within a column the labels stand
@@ -134,12 +98,13 @@ const WIRING = [
   {at: 'gnd', name: 'GROUND', sub: 'SHARED WITH THE SUPPLY', side: 1, up: -70},
   {at: 'pins', name: `PINS ${FW.PINS[0]} AND ${FW.PINS[1]}`, sub: 'ONE SIGNAL WIRE TO EACH SERVO', side: 1, up: -70},
 ];
-const INSIDE = (n) => [
-  {at: `horn${n}`, name: 'HORN', sub: `TURNS LINK ${n}`, side: -1, moves: n === 2},
-  {at: `motor${n}`, name: 'DC MOTOR', sub: 'FAST, WITH LITTLE FORCE', side: -1, moves: n === 2},
-  {at: `pcb${n}`, name: 'CONTROL BOARD', sub: 'MATCHES ANGLE TO PULSE', side: 1, moves: n === 2},
-  {at: `pot${n}`, name: 'POTENTIOMETER', sub: "REPORTS THE HORN'S ANGLE", side: 1, moves: n === 2},
-  {at: `gears${n}`, name: 'GEAR TRAIN', sub: `FOUR STAGES, ${Math.round(RATIO)} TO 1 AS DRAWN`, side: 1, moves: n === 2},
+// inside the elbow servo, which the first link carries round
+const INSIDE = [
+  {at: 'horn2', name: 'HORN', sub: 'TURNS LINK 2', side: -1, moves: true},
+  {at: 'motor2', name: 'DC MOTOR', sub: 'FAST, WITH LITTLE FORCE', side: -1, moves: true},
+  {at: 'pcb2', name: 'CONTROL BOARD', sub: 'MATCHES ANGLE TO PULSE', side: 1, moves: true},
+  {at: 'pot2', name: 'POTENTIOMETER', sub: "REPORTS THE HORN'S ANGLE", side: 1, moves: true},
+  {at: 'gears2', name: 'GEAR TRAIN', sub: `FOUR STAGES, ${Math.round(RATIO)} TO 1 AS DRAWN`, side: 1, moves: true},
 ];
 const ROW = 6; // px: the arm's outline is sampled in rows this tall
 const PITCH = 34; // px from one label to the next in a column
@@ -153,23 +118,23 @@ const LEVEL = 12; // px: two leaders nearer level than this keep the order their
  * of it. o: how far the labels are shown, 0..1; steady: the same for those the arm carries.
  */
 export function makeLabels(st) {
-  const n = Math.ceil((FREE.y1 - FREE.y0) / ROW);
-  const Y0 = FREE.y0 + 30;
-  const C = Math.floor((FREE.y1 - 36 - Y0) / 2) + 1; // a label's top may sit every 2 px
+  const n = Math.ceil(FRAME.h / ROW);
+  const Y0 = NAMES.y0;
+  const C = Math.floor((NAMES.y1 - Y0) / 2) + 1; // a label's top may sit every 2 px
   const GAP = PITCH / 2;
   return (list, inside, o, steady = 1) => {
     if (o < 0.02) return [];
-    // round a servo's insides the columns sit close in; otherwise at the edges of the stage
-    const xl = inside ? FREE.cx - 215 : FREE.x0 + 200; // where the left column's text ends
-    const xr = inside ? FREE.cx + 215 : FREE.x1 - 194; // where the right column's text starts
+    // round a servo's insides the columns sit close in; otherwise out toward the sides
+    const xl = inside ? FRAME.w / 2 - NAMES.close : NAMES.xl; // where the left column's text ends
+    const xr = inside ? FRAME.w / 2 + NAMES.close : NAMES.xr; // where the right column's text starts
     const pts = list
       .map((p) => {
         const v = st.arm.at(p.at);
         return {p, at: st.project(v.x, v.y, v.z), w: Math.max(p.name.length * 6.95 + 12, p.sub.length * 5.9), o: o * (p.moves ? steady : 1)};
       })
-      .filter((x) => x.o >= 0.02 && x.at && x.at[0] > FREE.x0 - 40 && x.at[0] < FREE.x1 + 40 && x.at[1] > FREE.y0 + 12 && x.at[1] < FREE.y1 - 8);
+      .filter((x) => x.o >= 0.02 && x.at && x.at[0] > SEEN.x0 && x.at[0] < SEEN.x1 && x.at[1] > SEEN.y0 && x.at[1] < SEEN.y1);
     if (!pts.length) return [];
-    const rows = inside ? null : st.rows(FREE.y0, n, ROW);
+    const rows = inside ? null : st.rows(0, n, ROW);
     const out = [];
     const column = (all, side) => {
       if (!all.length) return;
@@ -192,7 +157,7 @@ export function makeLabels(st) {
       if (rows)
         for (let c = 0; c < C; c++) {
           const y = Y0 + c * 2;
-          for (let r = Math.max(0, Math.floor((y - 8 - FREE.y0) / ROW)); r <= Math.min(n - 1, Math.floor((y + 32 - FREE.y0) / ROW)); r++) {
+          for (let r = Math.max(0, Math.floor((y - 8) / ROW)); r <= Math.min(n - 1, Math.floor((y + 32) / ROW)); r++) {
             const into = side < 0 ? xl + AHEAD - rows.min[r] : rows.max[r] - (xr - AHEAD);
             if (into > 0) pen[c] += 60 * Math.min(1, into / 90);
           }
@@ -255,89 +220,23 @@ function ringAbove(r, n = 96) {
   return Array.from({length: n + 1}, (_, i) => [r * Math.cos(a0 + ((a1 - a0) * i) / n), r * Math.sin(a0 + ((a1 - a0) * i) / n)]);
 }
 const RINGS = [FW.MIN_REACH, FW.MAX_REACH];
-const keyOf = (o) => o.join();
-const bands = new Map();
-const bandFor = (o) => {
-  if (!bands.has(keyOf(o))) bands.set(keyOf(o), {full: bandOf(o), above: aboveFloor(bandOf(o))});
-  return bands.get(keyOf(o));
-};
-const solved = new Map();
-/** solve() for a table entry, kept: the loop's table is asked for every frame. */
-const solveFor = (i, p, o) => {
-  const k = `${i}|${p[0]}|${p[1]}|${keyOf(o)}`;
-  if (!solved.has(k)) {
-    if (solved.size > 400) solved.clear();
-    solved.set(k, solve(i, p, o));
-  }
-  return solved.get(k);
-};
-const SERVO_NAME = ['THE SHOULDER', 'THE ELBOW'];
+/** Where the tip can be with neither servo angle cut: the whole outline, and the part of it above the deck. */
+const BAND = {full: bandOf(AS_WRITTEN), above: aboveFloor(bandOf(AS_WRITTEN))};
+/** solve() for a waypoint of the sketch's table, kept: the table is asked for every frame. */
+const SOLVED = FW.WAYPOINTS.map((w, i) => solve(i, w, AS_WRITTEN));
 
-/**
- * What the sketch would do with a point of the visitor's, and whether the page will add it to the loop.
- * from: the servo angles the arm will be at when the point's turn comes; after: the first waypoint's angles, which
- * follow it. A point out of reach may go in: the sketch prints why and skips it, and nothing moves.
- */
-export function judge(p, offsets, from, after) {
-  const r = solveFor(5, p, offsets);
-  if (!r.reachable) return {r, ok: true, kind: 'stop', note: `OUT OF REACH: ${printFloat(r.ik.dist)} mm FROM THE SHOULDER, NOT ${FW.MIN_REACH} TO ${FW.MAX_REACH} · THE SKETCH SKIPS IT`};
-  const hit = hitOnPath(from, r.to, offsets) ?? hitOnPath(r.to, after, offsets);
-  if (hit) return {r, ok: false, kind: 'stop', note: `NOT ADDED: THE DRAWN ARM WOULD HIT ${hit.toUpperCase()} · THE SKETCH HAS NO SUCH CHECK`};
-  const j = r.cut[0] ? 0 : r.cut[1] ? 1 : -1;
-  if (j >= 0) return {r, ok: true, kind: 'stop', note: `THE SKETCH TAKES IT, BUT ${SERVO_NAME[j]} IS CUT FROM ${r.raw[j]}° TO ${r.servo[j]}° · LANDS ${r.miss.toFixed(1)} mm AWAY`};
-  return {r, ok: true, kind: 'ok', note: `IN REACH FOR THE SKETCH AND FOR THE SERVOS · LANDS ${r.miss.toFixed(1)} mm AWAY`};
-}
-
-// ------------------------------------------------------------ the console's state for one frame
-const deg1 = (rad) => `${((rad * 180) / Math.PI).toFixed(1)}°`;
+// ------------------------------------------------------------ what is drawn over one frame
 const BAD = 5; // mm: a tip further than this from its target is marked
 
-export function makeConsoleFrame(ui, st) {
+export function makeOverlayFrame(ov, st) {
   const labels = makeLabels(st);
-  let judged = {key: '', v: null};
 
-  /**
-   * x: {ms: the machine's state, run, view, display: {key: 0|1}, eased: {labels, targets, triangle, explode, xray},
-   *     reach: 0..1, cursor, rate, and on the live page: sliders (the visitor's), point: {inLoop, draft: whether
-   *     their point is drawn while it is not in the loop}, board: {paused, reset}, drawn: the two offsets the arm is
-   *     drawn with while link 2 is being put on its horn the other way}
-   */
-  return (T, x) => {
-    const {ms, run} = x;
+  /** x: {ms: the machine's state, view, eased: {labels, targets, triangle, explode, xray}, reach: 0..1} */
+  return (x) => {
+    const {ms} = x;
     const {seg} = ms;
-    const offsets = seg.offsets ?? run.offsets;
     const p = seg.kind === 'pass' ? seg.p : null;
-    const now = pose(ms.horn, x.drawn ?? offsets);
-    const table = run.table;
-    const rows = table.map((w, i) => {
-      const r = solveFor(i, w, offsets);
-      return {name: nameOf(i).slice(0, 3), index: i, x: w[0], y: w[1], servo: r.servo, cut: r.cut, miss: r.miss, reachable: r.reachable, bad: !r.reachable || r.miss >= BAD, cur: !!p && seg.index === i};
-    });
     const cutAt = p && p.reachable ? (p.cut[0] ? 0 : p.cut[1] ? 1 : -1) : -1;
-
-    // 02 the state line
-    let state;
-    if (!p) state = {badge: '·', title: 'Starting up', sub: ms.us ? 'setup() · HOME, THEN delay(1500)' : 'setup() · PRINTING THE BANNER', kind: 'go'};
-    else {
-      const title = `Waypoint ${seg.index}`;
-      const badge = nameOf(seg.index).slice(0, 3);
-      if (ms.phase === 'skip') state = {badge, title, sub: 'OUT OF REACH · SKIPPED', kind: 'stop'};
-      else if (ms.phase === 'solve') state = {badge, title, sub: 'SOLVING AND PRINTING', kind: 'go'};
-      else if (ms.phase === 'move') state = {badge, title, sub: `MOVING · WRITE ${ms.step + 1} OF 41`, kind: 'go'};
-      else state = {badge, title, sub: `HOLDING · ${p.miss.toFixed(1)} mm FROM THE TARGET`, kind: p.miss >= BAD ? 'stop' : 'ok'};
-    }
-
-    // the visitor's point: the sliders, and what would come of it
-    const sliders = x.sliders ?? POINT0;
-    const pt = [Math.round(sliders[0]), Math.round(sliders[1])];
-    const inLoop = !!x.point?.inLoop;
-    const draft = !!x.sliders && !inLoop && x.point?.draft !== false;
-    // the waypoint before the visitor's, whether or not theirs is in the table yet
-    const before = FW.WAYPOINTS.length - 1;
-    const from = solveFor(before, table[before], offsets).to;
-    const jk = `${pt}|${keyOf(offsets)}|${from}`;
-    if (judged.key !== jk) judged = {key: jk, v: judge(pt, offsets, from, solveFor(0, table[0], offsets).to)};
-    const mine = judged.v;
 
     // drawn into the scene, on the plane the tip moves in. Pulled apart, the plane has nowhere to be.
     const flat = 1 - Math.min(1, x.eased.explode * 3);
@@ -349,7 +248,7 @@ export function makeConsoleFrame(ui, st) {
     };
     const S = PJ([0, 0]);
     if (x.reach > 0.02 && flat > 0.02 && S) {
-      const band = all(bandFor(offsets).above);
+      const band = all(BAND.above);
       const rings = RINGS.map((r) => all(ringAbove(r)));
       if (band && rings.every(Boolean)) {
         const text = [];
@@ -359,7 +258,7 @@ export function makeConsoleFrame(ui, st) {
         };
         // on the outer ring's upper left, and in the middle of what the servos cover
         tag(`solveIK() ACCEPTS ${FW.MIN_REACH} TO ${FW.MAX_REACH} mm`, [-168, 168]);
-        const mid = bandFor(offsets).full;
+        const mid = BAND.full;
         const c = mid.reduce((a, q) => [a[0] + q[0] / mid.length, a[1] + q[1] / mid.length], [0, 0]);
         const far = Math.hypot(c[0], c[1]) || 1;
         tag('THE SERVOS REACH THIS', [(c[0] / far) * 183, Math.max(40, (c[1] / far) * 183)], true);
@@ -372,20 +271,20 @@ export function makeConsoleFrame(ui, st) {
       const Y = PJ([0, 62]);
       const tx = PJ([74, 0]);
       const ty = PJ([0, 74]);
-      if (X && Y && tx && ty) geo.axes = {O: S, X, Y, ticks: [], text: [{s: '+x', at: [tx[0], tx[1] + 3]}, {s: '+y', at: [ty[0], ty[1] + 3]}], o: axesO};
+      if (X && Y && tx && ty) geo.axes = {O: S, X, Y, text: [{s: '+x', at: [tx[0], tx[1] + 3]}, {s: '+y', at: [ty[0], ty[1] + 3]}], o: axesO};
     }
     const showT = x.eased.targets * flat;
     if (showT > 0.02) {
       const lines = ms.trace.map((t) => ({pts: t.pts.map(PJ).filter(Boolean), live: t.live}));
       geo.trace = {lines, o: showT};
       const points = [];
-      table.forEach((w, i) => {
+      FW.WAYPOINTS.forEach((w, i) => {
         const at = PJ(w);
         if (!at) return;
-        const cur = rows[i].cur;
-        points.push({at, name: nameOf(i).slice(0, 3), cur, bad: cur && ms.phase === 'hold' && rows[i].bad, dx: cur ? 17 : 12, dy: cur ? -12 : -8});
+        const cur = !!p && seg.index === i;
+        points.push({at, name: nameOf(i), cur, bad: cur && ms.phase === 'hold' && SOLVED[i].miss >= BAD, dx: cur ? 17 : 12, dy: cur ? -12 : -8});
       });
-      geo.targets = {points, o: showT, miss: null, yours: null};
+      geo.targets = {points, o: showT, miss: null};
       if (p && p.reachable && ms.phase === 'hold' && p.miss >= BAD) {
         const a = PJ(p.landed);
         const b = PJ(seg.target);
@@ -398,11 +297,6 @@ export function makeConsoleFrame(ui, st) {
           const w = s.length * 5.6 + 12;
           geo.targets.miss = {from: a, to: b, s, w, at: [(a[0] + b[0]) / 2 + side * n[0] * (12 + Math.abs(n[0]) * w * 0.5), (a[1] + b[1]) / 2 + side * n[1] * 18 + 3], o: ss(0, 300, ms.hold ? ms.hold.at : 0)};
         }
-      }
-      // the visitor's point, while it is not one of the loop's: where it is, and the pose the sketch would ask for
-      if (draft) {
-        const at = PJ(pt);
-        if (at) geo.targets.yours = {at, kind: mine.kind, ghost: mine.r.reachable ? all([[0, 0], mine.r.asked.elbow, mine.r.asked.tip]) : null};
       }
     }
     if (x.eased.triangle * flat > 0.02 && p && p.reachable && S) {
@@ -432,56 +326,49 @@ export function makeConsoleFrame(ui, st) {
     }
 
     // which names are shown changes half way through a change of mode, with the names faded out
-    const close = x.view === 'elbow' || x.view === 'shoulder';
+    const close = x.view === 'elbow';
     const inside = close && x.eased.xray > 0.5;
     const apart = x.eased.explode > 0.5;
-    const list = inside ? INSIDE(x.view === 'elbow' ? 2 : 1) : x.view === 'board' ? WIRING : PARTS(offsets, apart);
+    const list = inside ? INSIDE : x.view === 'board' ? WIRING : PARTS(AS_WRITTEN, apart);
     const settled = (k) => Math.min(1, Math.abs(k - 0.5) / 0.2);
     const named = x.eased.labels * (close ? settled(x.eased.xray) : 1) * (inside || x.view === 'board' ? 1 : settled(x.eased.explode));
     // the names the arm carries step aside while it makes a long move, and come back once it has arrived
     const far = p && p.reachable ? ss(18, 26, Math.max(Math.abs(p.to[0] - seg.from[0]), Math.abs(p.to[1] - seg.from[1]))) : 0;
     const there = ms.phase === 'move' ? 1 - ss(0, 100, ms.move.at) : ms.phase === 'hold' ? ss(0, 250, ms.m - seg.tm.done) : 1;
     const steady = 1 - far * (1 - there);
-    ui.update({
-      log: ms.log,
-      tx: ms.tx,
-      state,
-      map: {
-        bench: -FLOOR,
-        band: bandFor(offsets).full,
-        rings: RINGS,
-        points: rows.map((r, i) => ({p: table[i], cur: r.cur, bad: r.cur && ms.phase === 'hold' && r.bad})),
-        asked: cutAt >= 0 ? p.asked : null,
-        arm: {elbow: now.elbow, tip: now.tip},
-        yours: draft ? {p: pt, kind: mine.kind} : null,
-      },
-      ikRows: p ? [[`${p.ik.dist.toFixed(1)} mm`, !p.reachable], [p.reachable ? deg1(p.ik.toTarget) : '–'], [p.reachable ? deg1(p.ik.setBack) : '–']] : [['–'], ['–'], ['–']],
-      angRows: [0, 1].map((j) => (p && p.reachable ? [`${printFloat(j ? p.ik.theta2 : p.ik.theta1, 1)}°`, `${p.servo[j]}°`, p.cut[j]] : ['–', '–', false])),
-      cutNote: cutAt >= 0 ? `ASKED ${p.raw[cutAt]}°, STOPS AT ${p.servo[cutAt]}°` : '',
-      miss: p && p.reachable ? [`${p.miss.toFixed(1)} mm`, p.miss >= BAD] : ['–', false],
-      servos: [0, 1].map((j) => ({angle: ms.written ? ms.written[j] : null, to: p && p.reachable ? p.servo[j] : ms.written ? ms.written[j] : null, us: ms.us ? ms.us[j] : null, asked: p && p.reachable && p.cut[j] ? p.raw[j] : null})),
-      loop: {rows, hold: ms.hold ? ms.hold.at / ms.hold.ms : 0},
-      motion: {
-        step: ms.step,
-        lines: p && p.reachable ? [0, 1].map((j) => ({from: seg.from[j], to: p.to[j], vals: (seg.vals ??= [0, 1].map((q) => p.writes.map((w) => w[q])))[j]})) : null,
-        state: !p ? ['STARTING', 'mute'] : ms.phase === 'move' ? ['MOVING', 'go'] : ms.phase === 'hold' ? ['ARRIVED', 'mute'] : ms.phase === 'skip' ? ['SKIPPED', 'stop'] : ['SOLVING', 'mute'],
-        note: x.rate >= 1 ? '41 WRITES, 20 ms APART · SHOWN IN REAL TIME' : `41 WRITES, 20 ms APART · SHOWN AT 1/${Math.round(1 / x.rate)} SPEED`,
-      },
-      view: x.view,
-      display: x.display,
-      board: {paused: !!x.board?.paused, reset: !!x.board?.reset, whatIf: offsets[1] !== FW.OFFSET, note: offsets[1] !== FW.OFFSET ? 'WHAT IF · NOT THE SKETCH AS WRITTEN' : 'AS WRITTEN: BOTH OFFSETS ARE 90'},
-      sliders,
-      point: {line: `{${pt[0].toFixed(1)}, ${pt[1].toFixed(1)}}`, note: [inLoop ? `IN THE LOOP AS WAYPOINT ${table.length - 1} · ${mine.note}` : mine.note, mine.kind], inLoop},
-      geo,
-      callouts: labels(list, inside, named, steady),
-      cursor: x.cursor,
-    });
-    return mine;
+    ov.update({geo, labels: labels(list, inside, named, steady)});
+  };
+}
+
+// ------------------------------------------------------------ one frame of the tour
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+/**
+ * draw(t, look): the arm, the bench and what is drawn over them at the tour's time t. look, on the page: the
+ * visitor's own turn of the camera, {az, el: degrees added to the tour's, k: how many times further away}.
+ */
+export function makePicture(st, ov) {
+  const over = makeOverlayFrame(ov, st);
+  return (t, look) => {
+    const ms = tourAt(t);
+    const disp = displayAt(t);
+    const [vt0, view] = viewAt(t);
+    const eased = {
+      labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t),
+      targets: easedDisplay('targets', t, 0.4),
+      triangle: easedDisplay('triangle', t, 0.5),
+      explode: easedDisplay('exploded', t, 0.9),
+      xray: easedDisplay('xray', t, 0.7),
+    };
+    const [reach, back] = reachEase(disp.reach, t - flipAt('reach', t));
+    let cam = camAt(t, ms, {e: eased.explode, r: back, x: eased.xray});
+    if (look) cam = {...cam, az: cam.az + look.az, el: clamp(cam.el + look.el, 1, 89), d: cam.d * look.k};
+    st.frame({servo: ms.horn, offset: AS_WRITTEN, explode: eased.explode, xray: eased.xray, tx: ms.tx}, toRad(cam));
+    over({ms, view, eased, reach});
   };
 }
 /** The camera's angles in radians, for the stage. */
 export const toRad = (cam) => ({...cam, az: cam.az * D2R, el: cam.el * D2R});
-/** The panels are laid out with the page's own typeface, which the browser loads on first use. */
+/** The labels are set in the page's own typeface, which the browser loads on first use. */
 export const fontsReady = () => document.fonts.load('700 40px "JetBrains Mono"').catch(() => {});
 
 export function makeFilm() {
@@ -489,29 +376,20 @@ export function makeFilm() {
     const st = createArmStage({canvas});
     // a capture on a machine with no GPU can ask for a lighter render: {"quality": {"shadow": 2048}}
     if (cfg.quality) st.setQuality(cfg.quality);
-    const resize = () => st.resize(1600, 900, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
+    const app = document.getElementById('app');
+    const ov = createOverlay(app);
+    const resize = () => {
+      st.resize(innerWidth, innerHeight, capture ? devicePixelRatio || 1 : Math.min(devicePixelRatio || 1, 2));
+      ov.place(innerWidth, innerHeight, st.size.fit);
+    };
     resize();
-    const ui = createConsole(document.getElementById('app'));
-    const cursorAt = makeCursor(ui);
-    const frame = makeConsoleFrame(ui, st);
+    const draw = makePicture(st, ov);
     await fontsReady();
     window.CS = st;
     return {
       resize,
       render(t) {
-        const ms = tourAt(t);
-        const disp = displayAt(t);
-        const [vt0, view] = viewAt(t);
-        const eased = {
-          labels: easedDisplay('labels', t, 0.5) * ss(vt0 + 1.1, vt0 + 1.7, t),
-          targets: easedDisplay('targets', t, 0.4),
-          triangle: easedDisplay('triangle', t, 0.5),
-          explode: easedDisplay('exploded', t, 0.9),
-          xray: easedDisplay('xray', t, 0.7),
-        };
-        const [reach, back] = reachEase(disp.reach, t - flipAt('reach', t));
-        st.frame({servo: ms.horn, offset: AS_WRITTEN, explode: eased.explode, xray: eased.xray, tx: ms.tx}, toRad(camAt(t, ms, {e: eased.explode, r: back, x: eased.xray})));
-        frame(t, {ms, run: TOUR_RUN, view, display: disp, eased, reach, cursor: cursorAt(t), rate: 1});
+        draw(t);
         return {};
       },
     };

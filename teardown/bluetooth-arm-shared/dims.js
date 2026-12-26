@@ -1,5 +1,5 @@
-// Every drawn dimension, in centimetres, in one place: the 3D model (arm.js) extrudes these outlines and the page's
-// collision guard (clearance.js) tests the same ones, so the two cannot disagree. No three.js in here.
+// Every drawn dimension, in centimetres, in one place: the 3D model (arm.js) extrudes these outlines and the
+// collision test (clearance.js) tests the same ones, so the two cannot disagree. No three.js in here.
 //
 // The three lengths that set the motion come from the sketch (firmware.js): the shoulder joint BASE_HEIGHT above the
 // table, UPPER_ARM to the elbow, FOREARM to the tip. The servos are SG90-sized. The plates, the claw and the inside

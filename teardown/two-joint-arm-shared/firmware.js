@@ -1,11 +1,11 @@
-// The arm's firmware as arithmetic. inverse_kinematics_arm.ino is ported here function by function, so the page
+// The arm's firmware as arithmetic. inverse_kinematics_arm.ino is ported here function by function, so the model
 // prints the lines the sketch prints, writes the servo angles it writes and misses a target where it misses.
-// Everything on screen reads from this file: the pose, the panels, the serial monitor. No three.js in here.
+// Everything the picture shows reads from this file. No three.js in here.
 //
 // On an Arduino Uno a float and a double are both 32 bits, and the sketch cuts every angle to a whole degree, so one
 // bit can move a joint by a degree. The port therefore rounds to single precision (Math.fround) after every
 // operation. check/two-joint-arm/chip.mjs compares it with the sketch itself, built for the ATmega328P and run in a
-// simulator: every whole millimetre the page can ask for, and every move between two servo angles.
+// simulator: every whole millimetre of a 431 mm square, and every move between two servo angles.
 
 const f = Math.fround;
 
@@ -72,7 +72,7 @@ export function printFloat(v, digits = 2) {
 }
 
 // ------------------------------------------------------------ what setup() prints
-/** The lines the serial monitor shows when the board starts, before the servos are attached. */
+/** The lines the sketch prints when the board starts, before the servos are attached. */
 export const BANNER = Object.freeze([
   '========================================',
   '  2-DOF IK Robotic Arm — Arduino',
@@ -105,7 +105,7 @@ const ON_BOARD = new Map(
 // ------------------------------------------------------------ solveIK()
 /**
  * The two joint angles for a target in mm, or a refusal with the line the sketch prints. Besides the angles in
- * degrees it returns the sketch's own intermediate values, which the page draws.
+ * degrees it returns the sketch's own intermediate values, which the picture draws.
  */
 export function solveIK(tx, ty) {
   const x = f(tx);
@@ -197,9 +197,6 @@ export const CLOCK = Object.freeze({
   HOME_MS: 1500.12, // delay(1500) in setup()
 });
 const utf8 = new TextEncoder();
-/** Bytes on the wire for lines as the sketch prints them: a println() ends in CR LF, a blank line is one LF more. */
-export const bytesOf = (lines) => lines.reduce((n, l) => n + utf8.encode(l).length + (l === '' ? 1 : 2), 0);
-
 /** The serial line: what print() costs the sketch, and when each line has left the wire. */
 export function wire(clock = CLOCK) {
   const ends = []; // when each byte so far has left the wire
@@ -207,7 +204,7 @@ export function wire(clock = CLOCK) {
   const print = (now, lines) => {
     const shown = [];
     for (const l of lines) {
-      const n = utf8.encode(l).length + (l === '' ? 1 : 2);
+      const n = utf8.encode(l).length + (l === '' ? 1 : 2); // bytes: a println() ends in CR LF, a blank line is one LF more
       for (let i = 0; i < n; i++) {
         const k = ends.length;
         if (k >= clock.HELD) now = Math.max(now, ends[k - clock.HELD]); // no room: wait for a byte to leave
