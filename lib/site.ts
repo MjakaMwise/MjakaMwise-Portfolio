@@ -62,7 +62,7 @@ export const groups = {
   health: { title: "Health", lead: "Clinics, wards and the queue outside them." },
   money: { title: "Money", lead: "Sending it, and reading the markets." },
   business: { title: "Running a business", lead: "Stock, staff, customers and the till." },
-  sites: { title: "Sites for others", lead: "For a company, an organisation or one person." },
+  sites: { title: "Websites", lead: "For a company, an organisation or one person." },
   small: { title: "Small tools and games", lead: "Made to scratch an itch, or for the fun of it." },
 };
 
@@ -335,6 +335,15 @@ export const more: Entry[] = [
     tech: ["React", "TypeScript", "Supabase", "M-Pesa API"],
   },
   {
+    id: "coursra",
+    group: "learning",
+    kind: "Course",
+    title: "Coursra",
+    summary:
+      "Two courses to work through: JavaScript from zero, and Rust for people who already know JavaScript. Each has twenty chapters with objectives, an exercise with hints and a solution, and a three-question quiz. Your progress isn’t kept yet: the figures on the dashboard are fixed.",
+    tech: ["TanStack Start", "React", "TypeScript", "Tailwind CSS"],
+  },
+  {
     id: "hospital",
     group: "health",
     kind: "Hospital system",
@@ -438,6 +447,42 @@ export const more: Entry[] = [
     tech: ["React", "TypeScript", "Recharts"],
   },
   {
+    id: "stylehub",
+    group: "business",
+    kind: "Social shop",
+    title: "StyleHub",
+    summary:
+      "An Instagram-style feed where every post is an outfit, and a post opens into a list of its pieces with their sellers and prices. Sign-in, profiles, follows, likes and comments are real: they live in Supabase behind row-level rules, and likes and comments show up live. The Create button leads nowhere yet, and the stories and suggestions are sample data.",
+    tech: ["React", "TypeScript", "Supabase", "TanStack Query"],
+  },
+  {
+    id: "retailhub",
+    group: "business",
+    kind: "Front end",
+    title: "RetailHub",
+    summary:
+      "Screens for a chain of shops. The admin gets a dashboard, a list of stores and a page for each one; the cashier gets a till with a cart, a discount and a customer to ring the sale up to. A front end only, on sample data: the sign-in lets anyone through, and most of the menu names pages that aren’t built.",
+    tech: ["React", "TypeScript", "Recharts", "Motion"],
+  },
+  {
+    id: "shop-fronts",
+    group: "business",
+    kind: "Front end",
+    title: "Two shop fronts",
+    summary:
+      "Two online shops, built as far as the checkout button. One sells sportswear, with collections and new arrivals. The other sells gadgets and accessories, with a gallery, colours and sizes on each product page. Both carts add up; neither takes payment, and each shop has eight sample products.",
+    tech: ["React", "TypeScript", "Tailwind CSS", "Motion"],
+  },
+  {
+    id: "sales-dashboard",
+    group: "business",
+    kind: "Front end",
+    title: "Sales dashboard",
+    summary:
+      "One screen: tiles for income, orders, profit and expenses, a chart, the top product, a list of customers and a table of transactions, in light or dark. The numbers are fixed samples and nothing is connected.",
+    tech: ["React", "TypeScript", "Recharts"],
+  },
+  {
     id: "jsecurity",
     group: "sites",
     kind: "Company site",
@@ -478,6 +523,53 @@ export const more: Entry[] = [
       "A landing page for an art studio that blends Swahili coastal heritage with modern design. Its pictures drift past at different depths, and you can scroll with your hand: raise a finger to the webcam to go up, close your fist to go down.",
     tech: ["Next.js", "Tailwind CSS", "Motion", "MediaPipe"],
     code: "https://github.com/MjakaMwise/Bahari-studio",
+  },
+  {
+    id: "greenfusion",
+    group: "sites",
+    kind: "Company site",
+    title: "Greenfusion Technologies",
+    summary:
+      "A site for a Kenyan company that works in water, power and building: borehole drilling, water pumps, solar, generators, swimming pools and construction. Each of the six has a page of its own, beside pages for its projects, its story and how to reach it.",
+    tech: ["React", "TypeScript", "Tailwind CSS", "Vite"],
+  },
+  {
+    id: "rodge-auto",
+    group: "sites",
+    kind: "Company site",
+    title: "Rodge Auto & Paints",
+    summary:
+      "A site for a transport and auto business in Kenya: moving goods within Nairobi and upcountry, door-to-door delivery and car painting. Five pages: home, what it does, what it charges, who it is and how to reach it.",
+    tech: ["React", "TypeScript", "Tailwind CSS", "Motion"],
+  },
+  {
+    id: "centvisor",
+    group: "sites",
+    kind: "Company site",
+    title: "Centvisor Consulting",
+    summary:
+      "A site for a financial consultancy in Nairobi. Its six services, from bookkeeping and audit to tax and growth strategy, each get a page of their own, and all six pages are drawn from one data file.",
+    tech: ["TanStack Start", "React", "TypeScript", "Tailwind CSS"],
+    live: "https://centvisor.vercel.app",
+  },
+  {
+    id: "little-lillies",
+    group: "sites",
+    kind: "School site",
+    title: "Mahogany Little Lillies Academy",
+    summary:
+      "A site for a daycare and school in Mombasa that takes children from playgroup to Grade 3. Four pages: home, the school’s story, its programmes and how to reach it, with a map and a WhatsApp button that stays in the corner of every page.",
+    tech: ["React", "TypeScript", "Tailwind CSS", "Vite"],
+  },
+  {
+    id: "this-site",
+    group: "sites",
+    kind: "Portfolio",
+    title: "This site",
+    summary:
+      "The site you are on. Its home page is a story told by scrolling: scenes pin to the window and play as you go, and the portrait on the cover is drawn in dots that fly apart. Ask your device for less motion and it becomes a plain page with the same words. Two earlier versions are kept as well, and one of them opens on a grid of pixels fed by your webcam.",
+    tech: ["Next.js", "TypeScript", "Tailwind CSS", "Motion", "Three.js"],
+    code: "https://github.com/MjakaMwise/MjakaMwise-Portfolio",
   },
   {
     id: "nale",
@@ -521,6 +613,25 @@ export const more: Entry[] = [
     summary:
       "A chat assistant with a name and a manner of its own. A Supabase function passes the conversation to a Gemini model and streams the answer back. Conversations are saved in your browser, and the page installs like an app.",
     tech: ["React", "TypeScript", "Supabase", "Gemini"],
+  },
+  {
+    id: "page-editor",
+    group: "small",
+    kind: "Front end",
+    title: "Page editor",
+    summary:
+      "Build a web page out of blocks: headings, text, pictures, video, buttons, columns and galleries. Drag them into order, then see the page at desktop, tablet and phone widths. Pages last until you reload, and the panel for committing to GitHub is a mock-up.",
+    tech: ["React", "TypeScript", "dnd kit"],
+  },
+  {
+    id: "jipange",
+    group: "small",
+    kind: "Task manager",
+    title: "Jipange",
+    summary:
+      "A to-do app in black and white that greets you by name and by the time of day. A task carries why it matters, a priority, a due date, the energy it takes and where it can be done. The public repository holds only part of the app: the task list, the task form and the sign-in are missing, so it can’t be run from what is there.",
+    tech: ["React", "TypeScript", "Supabase", "Zustand"],
+    code: "https://github.com/MjakaMwise/Minimalist-Task-Manager-Jipange",
   },
 ];
 
