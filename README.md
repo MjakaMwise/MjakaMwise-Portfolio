@@ -134,9 +134,12 @@ follow say when the arm grows, the window fades and the bench is ruled.
 The toolkit is counted from the projects, not written by hand (`lib/skills.ts`). Every name in a
 project's `tech` is a tool. It is told by an orb of dots (`app/MyUI/SkillOrb.tsx`, drawn by
 `OrbCanvas.tsx`): as a story the orb holds still in the window, and at each step of the scroll its
-dots come apart and write the name of a tool, with a line under it for how many projects the tool
-is in, three of them, and what it is used beside. Between two tools the dots are the orb again.
-Plain, the orb is a still picture and the tools are a list under it.
+dots come apart and draw a tool's logo, or write its name if it has no logo. Beside it are the
+tool's logo and name, how many projects it is in, three of them, and what it is used beside.
+Between two tools the dots are the orb again. Plain, the orb is a still picture and the tools are
+a list under it. The logos are paths from the `simple-icons` package, picked in `lib/logos.ts`: a
+tool not named there is shown by its first letter. How slowly the dots move is `EASE` in
+`OrbCanvas.tsx`, and how much scroll a tool takes is the scene's height in `app/globals.css`.
 
 The home page tells eight tools, the most used of each layer, and ends on a link to `/toolkit`,
 which tells every tool used twice or more and then names the ones used once. A link such as
