@@ -2,9 +2,10 @@
 import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Link from "next/link";
 import { type CSSProperties, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { logos } from "@/lib/logos";
 import { counts, shelves, type Skill } from "@/lib/skills";
 import { isStory } from "@/lib/story";
-import { OrbCanvas } from "./OrbCanvas";
+import { type Mark, OrbCanvas } from "./OrbCanvas";
 
 const two = (count: number) => String(count).padStart(2, "0");
 // A tool names this many of its projects and counts the rest, and this many tools it is used beside.
@@ -20,8 +21,8 @@ const areaOf = Object.fromEntries(shelves.map((shelf) => [shelf.id, shelf.area])
 
 /**
  * The toolkit, told by an orb of dots. As a story the orb holds still in the window, and at each
- * step of the scroll it comes apart and writes the name of a tool, with a line under it for what
- * that tool built and what it is used beside. Plain, the orb is a picture and the tools are a list.
+ * step of the scroll it comes apart and draws a tool's logo, or writes its name if it has none. The
+ * tool's name, its logo and what it built are beside it. Plain, the orb is a picture and the tools are a list.
  *
  * On the home page (`short`) it tells a few tools and ends on the way to the rest. At /toolkit it
  * tells every tool used twice or more, then lists the ones used once.
@@ -30,15 +31,19 @@ export function SkillOrb({ short }: { short?: boolean }) {
   const told = short ? few : every;
   const last = short ? "more" : "once";
   const ids = useMemo(() => ["orb", ...told.map((skill) => skill.slug), last], [told, last]);
-  const words = useMemo(
-    () => ["", ...told.map((skill) => skill.name), short ? `+${counts.tools - told.length}` : `+${once.length}`],
+  const marks = useMemo<Mark[]>(
+    () => [
+      {},
+      ...told.map((skill) => (logos[skill.name] ? { logo: logos[skill.name] } : { word: skill.name })),
+      { word: short ? `+${counts.tools - told.length}` : `+${once.length}` },
+    ],
     [told, short],
   );
   const end = ids.length - 1;
 
   const scene = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: scene, offset: ["start start", "end end"] });
-  const place = useSpring(scrollYProgress, { stiffness: 110, damping: 26, restDelta: 0.0002 });
+  const place = useSpring(scrollYProgress, { stiffness: 55, damping: 22, restDelta: 0.0002 });
   const [active, setActive] = useState(0);
   useMotionValueEvent(scrollYProgress, "change", (value) => setActive(isStory() ? Math.round(value * end) : 0));
 
@@ -65,7 +70,7 @@ export function SkillOrb({ short }: { short?: boolean }) {
   return (
     <div ref={scene} data-scene className="orb-scene" style={{ "--steps": ids.length } as CSSProperties}>
       <div className="orb-stage">
-        <OrbCanvas words={words} place={place} />
+        <OrbCanvas marks={marks} place={place} />
 
         <section id={short ? undefined : "orb"} className="orb-panel" data-on={active === 0}>
           <p className="label text-white/70">
@@ -77,7 +82,7 @@ export function SkillOrb({ short }: { short?: boolean }) {
               ? "The tools behind the work, counted from the projects themselves."
               : "Every tool my projects name, counted from the projects themselves."}
           </p>
-          <p className="label orb-hint plain:hidden">Scroll, and the orb writes them out</p>
+          <p className="label orb-hint plain:hidden">Scroll, and the orb draws them</p>
         </section>
 
         {told.map((skill, i) => (
@@ -89,7 +94,7 @@ export function SkillOrb({ short }: { short?: boolean }) {
             <>
               <h3 className="orb-name">{counts.tools - told.length} more tools</h3>
               <p className="orb-count">
-                <b>{counts.tools}</b> tools in all, across {counts.projects} projects
+                <b>{counts.tools}</b> in all, across {counts.projects} projects
               </p>
               <p className="orb-line">
                 <Link className="orb-link" href="/toolkit">
@@ -100,9 +105,7 @@ export function SkillOrb({ short }: { short?: boolean }) {
           ) : (
             <>
               <h2 className="orb-name">{once.length} more, used once</h2>
-              <p className="orb-count">
-                <b>{once.length}</b> more, each used by one project
-              </p>
+              <p className="orb-count">Each used by one project</p>
               <p className="orb-line orb-once">
                 {once.map((skill) => (
                   <span key={skill.slug} id={skill.slug}>
@@ -136,7 +139,18 @@ function Tool({ skill, count, on, go, id }: { skill: Skill; count: string; on: b
       <p className="label orb-step text-white/70">
         {count} · {areaOf[layer]}
       </p>
-      <h3 className="orb-name">{name}</h3>
+      <h3 className="orb-name">
+        <span aria-hidden="true" className="orb-logo">
+          {logos[name] ? (
+            <svg viewBox="0 0 24 24">
+              <path d={logos[name]} />
+            </svg>
+          ) : (
+            name[0]
+          )}
+        </span>
+        {name}
+      </h3>
       <p className="orb-count">
         <b>{built.length}</b> of {counts.projects} projects
       </p>

@@ -1174,14 +1174,40 @@
     margin-top: 1.5rem;
     color: var(--marigold);
   }
-  /* The orb writes the name as a story. Plain, the name is written here. */
+  /* A tool's name, with its logo before it. */
   .orb-name {
+    display: inline-flex;
+    gap: 0.35em;
+    align-items: center;
     font-family: var(--font-anybody), sans-serif;
-    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-size: clamp(1.9rem, 4.4vw, 4.25rem);
     font-weight: 900;
     font-stretch: 130%;
     line-height: 1;
     color: var(--marigold);
+    text-align: left;
+  }
+  .orb-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: 1.25em;
+    height: 1.25em;
+    border-radius: 0.28em;
+    background: #fff;
+    color: var(--ink);
+    font-size: 1em;
+  }
+  .orb-logo svg {
+    width: 62%;
+    height: 62%;
+    fill: currentColor;
+  }
+  .orb-logo:not(:has(svg)) {
+    font-size: 0.8em;
+    width: 1.5625em;
+    height: 1.5625em;
+    border-radius: 0.35em;
   }
   .orb-count {
     margin-top: 0.6rem;
@@ -1220,7 +1246,7 @@
   }
 
   [data-story] .orb-scene {
-    height: calc(100vh + (var(--steps) - 1) * 75vh);
+    height: calc(100vh + (var(--steps) - 1) * 130vh);
   }
   [data-story] .orb-stage {
     position: sticky;
@@ -1234,10 +1260,10 @@
     inset: 0;
     height: 100%;
   }
-  /* The orb's middle is two fifths of the way down, and a word takes three tenths: the words start under that. */
+  /* Narrow, the orb is in the upper half and the words start under what it draws. */
   [data-story] .orb-panel {
     position: absolute;
-    top: 60svh;
+    top: 55svh;
     left: 0;
     right: 0;
     max-width: none;
@@ -1245,34 +1271,20 @@
     border: 0;
     opacity: 0;
     visibility: hidden;
-    translate: 0 1.25rem;
-    transition: opacity 0.3s, translate 0.4s, visibility 0s 0.3s;
+    translate: 0 1.5rem;
+    transition: opacity 0.5s, translate 0.6s, visibility 0s 0.5s;
   }
   [data-story] .orb-panel[data-on="true"] {
     opacity: 1;
     visibility: visible;
     translate: 0 0;
-    transition: opacity 0.5s 0.25s, translate 0.55s 0.25s;
-  }
-  [data-story] .orb-panel:first-of-type {
-    top: 63svh;
-  }
-  [data-story] .orb-name {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
+    transition: opacity 0.8s 0.45s, translate 0.9s 0.45s;
   }
   [data-story] .orb-title {
     font-size: clamp(2.25rem, min(7vw, 9svh), 5.75rem);
   }
   [data-story] .orb-step {
-    position: absolute;
-    top: -46svh;
-    left: 0;
-    right: 0;
+    margin-bottom: 0.9rem;
   }
   [data-story] .orb-rule {
     position: absolute;
@@ -1301,6 +1313,31 @@
     }
     [data-story] .orb-hint {
       margin-top: 0.75rem;
+    }
+  }
+  /* Wide, the orb is on the left and the words are beside it, set left. */
+  @media (min-width: 64rem) {
+    [data-story] .orb-panel {
+      top: 50%;
+      left: 56%;
+      right: max(2rem, (100vw - 84rem) / 2);
+      padding: 0;
+      text-align: left;
+      translate: 0 calc(-50% + 1.5rem);
+    }
+    [data-story] .orb-panel[data-on="true"] {
+      translate: 0 -50%;
+    }
+    [data-story] .orb-lead,
+    [data-story] .orb-line {
+      margin-inline: 0;
+      text-wrap: pretty;
+    }
+    [data-story] .orb-count {
+      margin-top: 1.1rem;
+    }
+    [data-story] .orb-name {
+      font-size: clamp(1.9rem, 3.2vw, 3.4rem);
     }
   }
 
