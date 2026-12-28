@@ -1135,6 +1135,107 @@
    * Put it under a block of that colour, or turn it over and put it on top of one. --s0 to --s7 are
    * the rows' sizes, from 1, where the dots have run together, to 0. Halftone.tsx moves them.
    */
+  /* "Made with" is 7.4 ems across. */
+  .index-title.skill-title {
+    font-size: min(13rem, 100cqw / 7.7);
+  }
+  /* The toolkit's page. A tool on the cover, and beside another tool, is a chip with its count. */
+  .skill-cloud,
+  .skill-beside {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .skill-cloud {
+    margin-top: 2.25rem;
+  }
+  .skill-cloud a,
+  .skill-beside a {
+    display: inline-flex;
+    gap: 0.5rem;
+    align-items: baseline;
+    padding: 0.35rem 0.75rem;
+    border: 1.5px solid currentColor;
+    border-radius: 999px;
+    font-weight: 600;
+    line-height: 1.3;
+  }
+  .skill-cloud a:hover {
+    background: #fff;
+    color: var(--blue);
+  }
+  .skill-beside a:hover {
+    background: var(--ink);
+    color: #fff;
+  }
+  .skill-cloud b,
+  .skill-beside b {
+    font-family: var(--font-martian), ui-monospace, monospace;
+    font-size: 0.72em;
+    opacity: 0.75;
+  }
+  /* How much of the work a tool is in, against the most used one. */
+  .skill-bar {
+    display: block;
+    width: 100%;
+    max-width: 34rem;
+    height: 0.5rem;
+    margin-top: 0.9rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--blue) calc(var(--share) * 100%), #e7e3da 0);
+  }
+  .skill-line {
+    display: grid;
+    gap: 0.5rem;
+    margin-top: 1.1rem;
+  }
+  .skill-built {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.3rem 1.1rem;
+    max-width: 62ch;
+    font-size: 1.05rem;
+    font-weight: 600;
+  }
+  .skill-pairs {
+    display: grid;
+    gap: 0.9rem;
+    margin-top: 2rem;
+  }
+  .skill-pairs li {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 0.35rem 1rem;
+    align-items: baseline;
+    font-size: clamp(1.15rem, 2.4vw, 1.75rem);
+  }
+  .skill-pairs a:hover {
+    color: var(--blue);
+  }
+  .skill-pairs i {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    height: 0.5rem;
+    border-radius: 999px;
+    background: linear-gradient(to right, var(--marigold) calc(var(--share) * 100%), #e7e3da 0);
+  }
+  .skill-once {
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 2px solid var(--ink);
+  }
+  .skill-once ul {
+    display: grid;
+    gap: 0.5rem 2.5rem;
+    margin-top: 1rem;
+    font-size: 1.05rem;
+  }
+  @media (min-width: 48rem) {
+    .skill-once ul {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
   /* An arm taken apart: the picture in a frame the shape it was composed on, its words beneath. */
   .teardown-frame {
     position: relative;

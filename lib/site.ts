@@ -698,11 +698,50 @@ export const origin = {
 };
 
 /** The stack, from the top layer down. */
-export const toolkit = [
-  { area: "On the web", tools: "React, Next.js, TypeScript, Tailwind CSS, Three.js" },
-  { area: "Behind it", tools: "Node, Express, PostgreSQL, Firebase" },
-  { area: "On the bench", tools: "Arduino, C++, Python, MediaPipe, 3D printing" },
-];
+/**
+ * The toolkit is worked out from the projects: every name in a project's `tech` is a tool, and
+ * lib/skills.ts counts them. Here are only the three layers and which layer a tool belongs to.
+ * `extra` is for what no repository can show.
+ */
+export const layers = {
+  web: { area: "On the web", lead: "What a visitor sees and touches.", extra: [] as string[] },
+  behind: { area: "Behind it", lead: "Where the data lives, and what serves and tests it.", extra: [] as string[] },
+  bench: { area: "On the bench", lead: "Code that runs on a board, moves a motor or watches a camera.", extra: ["3D printing"] },
+};
+
+export type Layer = keyof typeof layers;
+
+/** A tool not named here is taken to be the web's. */
+export const placed: Record<string, Layer> = {
+  Supabase: "behind",
+  PostgreSQL: "behind",
+  Firebase: "behind",
+  Express: "behind",
+  Rust: "behind",
+  axum: "behind",
+  Docker: "behind",
+  nginx: "behind",
+  WebSocket: "behind",
+  OpenSSH: "behind",
+  Bash: "behind",
+  Vitest: "behind",
+  Playwright: "behind",
+  "M-Pesa API": "behind",
+  Telegram: "behind",
+  Gemini: "behind",
+  pandas: "behind",
+  WatermelonDB: "behind",
+  Arduino: "bench",
+  "C++": "bench",
+  ESP32: "bench",
+  Bluetooth: "bench",
+  "Inverse kinematics": "bench",
+  Python: "bench",
+  MediaPipe: "bench",
+  OpenCV: "bench",
+  PyAutoGUI: "bench",
+  CustomTkinter: "bench",
+};
 
 export const community = {
   story: "I’ve volunteered with three organisations, building things for them and teaching digital literacy along the way.",

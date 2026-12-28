@@ -129,6 +129,17 @@ Its entrance is set just below that: `ENTER` is the share of the scene it takes,
 `SCREEN` are the size of the arm and of the simulator window it starts in, and the pairs that
 follow say when the arm grows, the window fades and the bench is ruled.
 
+## The toolkit
+
+The toolkit is counted from the projects, not written by hand (`lib/skills.ts`). Every name in a
+project's `tech` is a tool. `/toolkit` (`app/MyUI/Skills.tsx`) gives each tool used twice or more
+its own story: how many projects it is in, which ones, and the tools it shares the most projects
+with. Tools used once are listed under their layer. The home page's three layers show the six
+most used tools of each and link to that page. In `lib/site.ts`, `placed` says which layer a tool
+belongs to (one not named there counts as the web's), and a layer's `extra` holds what no
+repository can show, such as 3D printing. Spell a tool the same way in every project, or it is
+counted as two.
+
 ## Taken apart
 
 Between the robot and the bench the two arms come back as models that take themselves apart

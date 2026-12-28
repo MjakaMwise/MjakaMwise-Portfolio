@@ -1,7 +1,8 @@
 "use client";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { type CSSProperties, useRef } from "react";
-import { toolkit } from "@/lib/site";
+import Link from "next/link";
+import { counts, toolkit } from "@/lib/skills";
 import { isStory } from "@/lib/story";
 
 const VIEW = { w: 750, h: 660 };
@@ -116,6 +117,11 @@ export function Toolkit() {
               taken <br className="max-lg:hidden" />
               apart
             </h2>
+            <p className="mt-6 text-lg font-semibold">
+              <Link className="link" href="/toolkit">
+                All {counts.tools} tools, and what each one built
+              </Link>
+            </p>
           </div>
 
           <div ref={figure} className="max-lg:mt-6">
