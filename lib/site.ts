@@ -83,6 +83,8 @@ export type Project = {
   phone?: boolean;
   live?: string;
   code: string;
+  /** The id of its figure under "Taken apart", if it has one. */
+  teardown?: string;
 };
 
 export const projects: Project[] = [
@@ -141,6 +143,7 @@ export const projects: Project[] = [
     image: arm,
     alt: "Browser simulator showing a two-joint arm reaching a target with live angle readouts",
     code: "https://github.com/MjakaMwise/robotic-arm-ik-arduino",
+    teardown: "teardown-two-joint-arm",
   },
   {
     id: "smart-home",
@@ -154,6 +157,54 @@ export const projects: Project[] = [
     image: home,
     alt: "3D living room with marigold walls, a white sofa under a window with blue curtains, a blue rug, a ceiling fan and a lamp",
     code: "https://github.com/MjakaMwise/Smart-Home-Three-JS-Project",
+  },
+];
+
+/** The two arms as models that take themselves apart, shown between the robot and the bench. */
+export const teardown = {
+  label: "Two arms, down to the servo gears",
+  title: "Taken apart",
+  lead: "Both arms again, as 3D models built from their own code. Each one walks round the machine, names its parts, draws the maths it solves, opens a servo and pulls the arm to pieces.",
+  hint: "Drag a picture to look round it",
+};
+
+export type Teardown = {
+  id: string;
+  /** Its files in public/teardown/, without the ending. */
+  file: string;
+  kind: string;
+  title: string;
+  /** The title of the page the picture is. */
+  frameTitle: string;
+  summary: string;
+  /** What is real and what is drawn. Nothing in the picture says it is a model, so this has to. */
+  note: string;
+  alt: string;
+  code: string;
+};
+
+export const teardowns: Teardown[] = [
+  {
+    id: "teardown-two-joint-arm",
+    file: "two-joint-arm",
+    kind: "Robotic arm · Arduino",
+    title: "Two-joint arm",
+    frameTitle: "Two-joint arm on inverse kinematics, taken apart",
+    summary: "The arm from the act above. It runs the sketch\u2019s own loop through its five waypoints, and marks where the sketch lands the tip.",
+    note: "A model built from the arm\u2019s sketch, not a recording of the arm. The links are the sketch\u2019s 120 and 90 mm, the rest of the build is generic, and it moves in real time. Red tags mark where the sketch, as written, lands off its target.",
+    alt: "3D model of a two-joint arm on a stand, with its parts named",
+    code: "https://github.com/MjakaMwise/robotic-arm-ik-arduino",
+  },
+  {
+    id: "teardown-bluetooth-arm",
+    file: "bluetooth-arm",
+    kind: "Robotic arm · ESP32",
+    title: "Bluetooth arm",
+    frameTitle: "Bluetooth robotic arm, taken apart",
+    summary: "Three joints and a gripper on an ESP32. It is sent command lines in the firmware\u2019s own format, and one of them is out of reach.",
+    note: "A model built from the arm\u2019s firmware, not a recording of the arm. The link lengths are the sketch\u2019s default 5 cm, the parts are generic, and the moves play at a fifth of real speed.",
+    alt: "3D model of a three-joint arm with a gripper beside its ESP32 board, with its parts named",
+    code: "https://github.com/MjakaMwise/PLATIC-WASTE-SORTING-ROBOTIC-ARM",
   },
 ];
 
@@ -182,6 +233,8 @@ export type Build = {
   live?: string;
   liveLabel?: string;
   code: string;
+  /** The id of its figure under "Taken apart", if it has one. */
+  teardown?: string;
 };
 
 export const builds: Build[] = [
@@ -233,6 +286,7 @@ export const builds: Build[] = [
     art: "arm",
     alt: "Side view of a three-joint arm reaching the point it was sent, with the command and the angles the firmware works out",
     code: "https://github.com/MjakaMwise/PLATIC-WASTE-SORTING-ROBOTIC-ARM",
+    teardown: "teardown-bluetooth-arm",
   },
   {
     id: "study-companion",
@@ -662,6 +716,7 @@ export const chapters = [
   { id: "web", label: "Web apps" },
   { id: "space", label: "3D scenes" },
   { id: "robot", label: "Robots" },
+  { id: "teardowns", label: "Taken apart" },
   { id: "more", label: "More builds" },
   { id: "about", label: "Toolkit" },
   { id: "contact", label: "Contact" },

@@ -129,6 +129,17 @@ Its entrance is set just below that: `ENTER` is the share of the scene it takes,
 `SCREEN` are the size of the arm and of the simulator window it starts in, and the pairs that
 follow say when the arm grows, the window fades and the bench is ruled.
 
+## Taken apart
+
+Between the robot and the bench the two arms come back as models that take themselves apart
+(`app/MyUI/Teardowns.tsx`): `teardowns` in `lib/site.ts`, a figure each. A window 1024 px wide or
+more gets the picture itself, `public/teardown/<file>.html` in a frame, which the visitor can
+turn. A narrower one gets the film of the same tour, which plays only while it is in view. Neither
+is fetched until the visitor is near, and a visitor who has asked for less motion gets the film
+with controls and nothing playing. Each figure's `note` says what is modelled and what is drawn,
+because nothing in the picture does. A project or a build with `teardown` set to a figure's id
+gets a link to it. How the pictures are built is in `teardown/README.md`.
+
 ## The bench
 
 After the three acts come the smaller builds (`app/MyUI/Bench.tsx`): `builds` in `lib/site.ts`, a

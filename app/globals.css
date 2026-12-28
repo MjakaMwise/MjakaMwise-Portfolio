@@ -1135,6 +1135,36 @@
    * Put it under a block of that colour, or turn it over and put it on top of one. --s0 to --s7 are
    * the rows' sizes, from 1, where the dots have run together, to 0. Halftone.tsx moves them.
    */
+  /* An arm taken apart: the picture in a frame the shape it was composed on, its words beneath. */
+  .teardown-frame {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border-radius: 0.75rem;
+    background: #ece7dc;
+    box-shadow: 0 0 0 1px rgb(255 255 255 / 0.14);
+  }
+  .teardown-poster,
+  .teardown-live {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    border: 0;
+    object-fit: cover;
+  }
+  .teardown-words {
+    display: grid;
+    gap: 1.25rem 3.5rem;
+    margin-top: 1.75rem;
+  }
+  @media (min-width: 64rem) {
+    .teardown-words {
+      grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+      margin-top: 2.25rem;
+    }
+  }
+
   .halftone {
     --pitch: 1.25rem;
     --s0: 1;

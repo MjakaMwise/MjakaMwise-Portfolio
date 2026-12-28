@@ -41,7 +41,7 @@ export function Bench({ total }: { total: number }) {
 
   return (
     <div id="more" className="bench scroll-mt-16 bg-[var(--marigold)]">
-      <Halftone dot="var(--blue)" />
+      <Halftone dot="var(--ink)" />
       <div className="wrap pt-16 pb-10 sm:pt-24 sm:pb-14">
         <p className="label">And {builds.length} more</p>
         <h2 className="display mt-5 text-[clamp(2.5rem,6.6vw,5.75rem)]">{bench.title}</h2>
@@ -83,6 +83,11 @@ export function Bench({ total }: { total: number }) {
                         <a className="link" href={build.code}>
                           View code<span className="sr-only"> for {build.title}</span>
                         </a>
+                        {build.teardown && (
+                          <a className="link" href={`#${build.teardown}`}>
+                            Taken apart<span className="sr-only">: {build.title}</span>
+                          </a>
+                        )}
                       </p>
                     </div>
                   </article>
