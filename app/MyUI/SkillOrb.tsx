@@ -43,7 +43,7 @@ export function SkillOrb({ short }: { short?: boolean }) {
 
   const scene = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({ target: scene, offset: ["start start", "end end"] });
-  const place = useSpring(scrollYProgress, { stiffness: 55, damping: 22, restDelta: 0.0002 });
+  const place = useSpring(scrollYProgress, { stiffness: 32, damping: 20, restDelta: 0.0002 });
   const [active, setActive] = useState(0);
   useMotionValueEvent(scrollYProgress, "change", (value) => setActive(isStory() ? Math.round(value * end) : 0));
 

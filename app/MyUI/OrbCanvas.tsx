@@ -12,7 +12,7 @@ const BESIDE = { x: 0.3, y: 0.52, radius: 0.2, w: 0.44, h: 0.5 };
 const LEAVE = 0.5;
 const ARRIVE = 0.12;
 // The share of the way to where it is going that a dot covers in a frame. Small is slow.
-const EASE = 0.055;
+const EASE = 0.028;
 
 /** What the orb draws at a step: a logo if there is one, else the word. Neither, and it stays the orb. */
 export type Mark = { word?: string; logo?: string };
@@ -156,7 +156,7 @@ export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<
       const shape = shapes[step];
       const formed = shape ? 1 - smooth(ARRIVE, LEAVE, Math.abs(now - step)) : 0;
       const radius = Math.min(w, h) * lay().radius;
-      const spin = story ? time * 0.00022 : 0.6;
+      const spin = story ? time * 0.00011 : 0.6;
       const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
       const [tiltC, tiltS] = [Math.cos(0.38), Math.sin(0.38)];
       ctx.clearRect(0, 0, w, h);
