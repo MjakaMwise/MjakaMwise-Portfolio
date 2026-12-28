@@ -132,18 +132,18 @@ follow say when the arm grows, the window fades and the bench is ruled.
 ## The toolkit
 
 The toolkit is counted from the projects, not written by hand (`lib/skills.ts`). Every name in a
-project's `tech` is a tool. `/toolkit` (`app/MyUI/Skills.tsx`) draws them all round one ring: a
-tool is a spoke of dots, a dot for each project that used it, and a line joins two tools that
-share a project. As a story the ring holds still and turns to each tool in its turn, and the
-words beside it say how many projects the tool is in, which ones, and the tools it shares the
-most with. The steps are the ring, the pairs, every tool used twice or more, then the tools used
-once. A spoke, or a tool under "Most often beside", is a way to that tool's step, and so is a link
-such as `/toolkit#tool-react`. Plain, the ring is a picture and the tools follow it down the page.
+project's `tech` is a tool. It is told by an orb of dots (`app/MyUI/SkillOrb.tsx`, drawn by
+`OrbCanvas.tsx`): as a story the orb holds still in the window, and at each step of the scroll its
+dots come apart and write the name of a tool, with a line under it for how many projects the tool
+is in, three of them, and what it is used beside. Between two tools the dots are the orb again.
+Plain, the orb is a still picture and the tools are a list under it.
 
-The home page's three layers show the six most used tools of each and link to that page. In
-`lib/site.ts`, `placed` says which layer a tool belongs to (one not named there counts as the
-web's), and a layer's `extra` holds what no repository can show, such as 3D printing. Spell a
-tool the same way in every project, or it is counted as two.
+The home page tells eight tools, the most used of each layer, and ends on a link to `/toolkit`,
+which tells every tool used twice or more and then names the ones used once. A link such as
+`/toolkit#tool-react` opens that page at that tool. In `lib/site.ts`, `placed` says which layer a
+tool belongs to (one not named there counts as the web's), and a layer's `extra` holds what no
+repository can show, such as 3D printing. Spell a tool the same way in every project, or it is
+counted as two.
 
 ## Taken apart
 

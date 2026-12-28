@@ -56,28 +56,4 @@ export const shelves = (Object.keys(layers) as Layer[]).map((id) => {
   };
 });
 
-/** The pairs of tools that share the most projects. */
-export const together = skills
-  .flatMap((a, i) => skills.slice(i + 1).map((b) => ({ a, b, shared: both(a.name, b.name) })))
-  .filter((pair) => pair.shared > 2)
-  .sort((x, y) => y.shared - x.shared)
-  .slice(0, 8);
-
-/** The home page's three layers: the most used tools of each, and anything kept by hand. */
-export const toolkit = shelves.map(({ id, area, extra }) => ({
-  area,
-  tools: [
-    ...skills
-      .filter((skill) => skill.layer === id)
-      .slice(0, 6)
-      .map((skill) => skill.name),
-    ...extra,
-  ].join(", "),
-}));
-
 export const counts = { tools: skills.length, projects: total };
-
-/** Every pair of tools that share a project, for the lines drawn between them. */
-export const ties = skills
-  .flatMap((a, i) => skills.slice(i + 1).map((b) => ({ a: a.slug, b: b.slug, shared: both(a.name, b.name) })))
-  .filter((tie) => tie.shared > 0);
