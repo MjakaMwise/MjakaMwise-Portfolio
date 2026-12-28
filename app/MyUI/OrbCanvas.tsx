@@ -1,0 +1,207 @@
+"use client";
+import type { MotionValue } from "motion/react";
+import { useEffect, useRef } from "react";
+import { isStory, onStoryChange } from "@/lib/story";
+
+// Where the orb's middle is, as a share of the stage's height, and how big it is against the stage's shorter side.
+const MIDDLE = 0.4;
+const RADIUS = 0.19;
+// A word is fitted into this much of the stage, across and down.
+const BOX = { w: 0.86, h: 0.3, max: 1120 };
+// How far from a step, in steps, the dots start to leave the orb, and how far they have arrived.
+const LEAVE = 0.46;
+const ARRIVE = 0.14;
+
+const smooth = (from: number, to: number, value: number) => {
+  const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
+  return t * t * (3 - 2 * t);
+};
+// The same shuffle every time, so a dot always goes to the same part of a word.
+function shuffled<T>(list: T[]) {
+  let seed = 7;
+  const next = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const out = [...list];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = Math.floor(next() * (i + 1));
+    [out[i], out[j]] = [out[j], out[i]];
+  }
+  return out;
+}
+
+/**
+ * An orb of dots that turns, and that takes itself apart to write a word. `words` has a word for
+ * each step of a scroll and `place` says which step the scroll is at, fractions included: between
+ * two words the dots go back to being the orb. A step with no word is the orb.
+ *
+ * It draws only while it is in view. On the plain page it is the orb, held still.
+ */
+export function OrbCanvas({ words, place }: { words: string[]; place: MotionValue<number> }) {
+  const canvas = useRef<HTMLCanvasElement>(null);
+  const face = useRef<HTMLSpanElement>(null);
+
+  useEffect(() => {
+    const el = canvas.current;
+    const ctx = el?.getContext("2d");
+    if (!el || !ctx || !face.current) return;
+    const family = getComputedStyle(face.current).fontFamily;
+    let w = 0;
+    let h = 0;
+    let count = 0;
+    let sphere: Float32Array = new Float32Array(0);
+    let at: Float32Array = new Float32Array(0);
+    let late: Float32Array = new Float32Array(0);
+    let shapes: ({ points: Float32Array; dot: number } | null)[] = [];
+    let frame = 0;
+    let seen = false;
+    let stopped = false;
+
+    // A word as dots: write it on a hidden canvas and keep the points of a grid that land on ink.
+    const sample = (word: string) => {
+      // A long name takes two lines: at its space, or on a narrow stage where its second capital is.
+      const cut = word.includes(" ") ? " " : w < 700 ? /(?<=[a-z])(?=[A-Z])/ : null;
+      const lines = cut && word.length > (w < 700 ? 8 : 11) ? word.split(cut).slice(0, 2) : [word];
+      const boxW = Math.min(w * BOX.w, BOX.max);
+      const boxH = h * BOX.h;
+      const pad = document.createElement("canvas");
+      const pen = pad.getContext("2d", { willReadFrequently: true });
+      if (!pen) return null;
+      let size = 200;
+      pen.font = `900 ${size}px ${family}`;
+      const widest = Math.max(...lines.map((line) => pen.measureText(line).width));
+      size = Math.floor(Math.min((size * boxW) / widest, boxH / (lines.length * 0.98)));
+      pad.width = Math.ceil(boxW);
+      pad.height = Math.ceil(size * lines.length * 0.98 + size * 0.3);
+      pen.font = `900 ${size}px ${family}`;
+      pen.textAlign = "center";
+      pen.textBaseline = "alphabetic";
+      pen.fillStyle = "#000";
+      lines.forEach((line, i) => pen.fillText(line, pad.width / 2, size * 0.9 + i * size * 0.98));
+      const ink = pen.getImageData(0, 0, pad.width, pad.height).data;
+      const left = (w - pad.width) / 2;
+      const top = h * MIDDLE - (size * lines.length * 0.98) / 2 - size * 0.08;
+      // The finest grid that needs no more dots than there are.
+      for (let grid = 3; grid < 40; grid += 0.5) {
+        const found: [number, number][] = [];
+        for (let y = grid / 2; y < pad.height; y += grid) {
+          for (let x = grid / 2; x < pad.width; x += grid) {
+            if (ink[(Math.floor(y) * pad.width + Math.floor(x)) * 4 + 3] > 128) found.push([left + x, top + y]);
+          }
+        }
+        if (found.length > count) continue;
+        if (found.length === 0) return null;
+        const order = shuffled(found);
+        const points = new Float32Array(count * 2);
+        for (let i = 0; i < count; i++) {
+          points[i * 2] = order[i % order.length][0];
+          points[i * 2 + 1] = order[i % order.length][1];
+        }
+        return { points, dot: Math.max(grid * 0.4, 1.2) };
+      }
+      return null;
+    };
+
+    const build = () => {
+      const box = el.getBoundingClientRect();
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      w = box.width;
+      h = box.height;
+      el.width = Math.round(w * ratio);
+      el.height = Math.round(h * ratio);
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      count = w < 700 ? 1000 : 1700;
+      // Points spread evenly over a ball.
+      sphere = new Float32Array(count * 3);
+      late = new Float32Array(count);
+      for (let i = 0; i < count; i++) {
+        const y = 1 - (2 * (i + 0.5)) / count;
+        const ring = Math.sqrt(1 - y * y);
+        const turn = i * 2.399963;
+        sphere.set([Math.cos(turn) * ring, y, Math.sin(turn) * ring], i * 3);
+        late[i] = ((i * 7919) % 1000) / 1000;
+      }
+      at = new Float32Array(count * 2).fill(Number.NaN);
+      shapes = words.map((word) => (word ? sample(word) : null));
+    };
+
+    const draw = (time: number) => {
+      const story = isStory();
+      const now = story ? place.get() * (words.length - 1) : 0;
+      const step = Math.min(Math.max(Math.round(now), 0), words.length - 1);
+      const shape = shapes[step];
+      const formed = shape ? 1 - smooth(ARRIVE, LEAVE, Math.abs(now - step)) : 0;
+      const radius = Math.min(w, h) * RADIUS;
+      const spin = story ? time * 0.00022 : 0.6;
+      const [cos, sin] = [Math.cos(spin), Math.sin(spin)];
+      const [tiltC, tiltS] = [Math.cos(0.38), Math.sin(0.38)];
+      ctx.clearRect(0, 0, w, h);
+      for (let i = 0; i < count; i++) {
+        const [sx, sy, sz] = [sphere[i * 3], sphere[i * 3 + 1], sphere[i * 3 + 2]];
+        const x = sx * cos + sz * sin;
+        const depth = sz * cos - sx * sin;
+        const y = sy * tiltC - depth * tiltS;
+        const z = sy * tiltS + depth * tiltC;
+        const near = 1 / (1.9 - z * 0.55);
+        let tx = w / 2 + x * radius * near * 1.9;
+        let ty = h * MIDDLE + y * radius * near * 1.9;
+        // Each dot leaves a little after the one before it.
+        const mine = shape ? smooth(0, 1, formed * 1.7 - late[i] * 0.7) : 0;
+        if (shape) {
+          tx += (shape.points[i * 2] - tx) * mine;
+          ty += (shape.points[i * 2 + 1] - ty) * mine;
+        }
+        if (Number.isNaN(at[i * 2]) || !story) at.set([tx, ty], i * 2);
+        at[i * 2] += (tx - at[i * 2]) * 0.16;
+        at[i * 2 + 1] += (ty - at[i * 2 + 1]) * 0.16;
+        const orbDot = 0.7 + (z + 1) * 0.75;
+        const size = orbDot + ((shape?.dot ?? orbDot) - orbDot) * mine;
+        // White on the orb, dimmer at the back; marigold in a word.
+        ctx.globalAlpha = 0.28 + (z + 1) * 0.36 + (1 - (0.28 + (z + 1) * 0.36)) * mine;
+        ctx.fillStyle = mine > 0.5 ? "#ffc400" : "#fff";
+        ctx.beginPath();
+        ctx.arc(at[i * 2], at[i * 2 + 1], size, 0, 6.2832);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+    };
+
+    const loop = (time: number) => {
+      draw(time);
+      frame = seen && isStory() ? requestAnimationFrame(loop) : 0;
+    };
+    const wake = () => {
+      if (!frame && !stopped) frame = requestAnimationFrame(loop);
+    };
+    const rebuild = () => {
+      build();
+      wake();
+    };
+    const watch = new IntersectionObserver(([entry]) => {
+      seen = entry.isIntersecting;
+      if (seen) wake();
+    });
+    const sized = new ResizeObserver(rebuild);
+    // The words are written in the page's own display face, so wait for it.
+    const start = () => {
+      if (stopped) return;
+      build();
+      watch.observe(el);
+      sized.observe(el);
+    };
+    document.fonts.load(`900 80px ${family}`).then(start, start);
+    const stopStory = onStoryChange(wake);
+    return () => {
+      stopped = true;
+      cancelAnimationFrame(frame);
+      watch.disconnect();
+      sized.disconnect();
+      stopStory();
+    };
+  }, [words, place]);
+
+  return (
+    <>
+      <span ref={face} aria-hidden="true" className="display sr-only" />
+      <canvas ref={canvas} aria-hidden="true" className="orb-canvas" />
+    </>
+  );
+}

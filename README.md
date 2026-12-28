@@ -129,6 +129,33 @@ Its entrance is set just below that: `ENTER` is the share of the scene it takes,
 `SCREEN` are the size of the arm and of the simulator window it starts in, and the pairs that
 follow say when the arm grows, the window fades and the bench is ruled.
 
+## The toolkit
+
+The toolkit is counted from the projects, not written by hand (`lib/skills.ts`). Every name in a
+project's `tech` is a tool. It is told by an orb of dots (`app/MyUI/SkillOrb.tsx`, drawn by
+`OrbCanvas.tsx`): as a story the orb holds still in the window, and at each step of the scroll its
+dots come apart and write the name of a tool, with a line under it for how many projects the tool
+is in, three of them, and what it is used beside. Between two tools the dots are the orb again.
+Plain, the orb is a still picture and the tools are a list under it.
+
+The home page tells eight tools, the most used of each layer, and ends on a link to `/toolkit`,
+which tells every tool used twice or more and then names the ones used once. A link such as
+`/toolkit#tool-react` opens that page at that tool. In `lib/site.ts`, `placed` says which layer a
+tool belongs to (one not named there counts as the web's), and a layer's `extra` holds what no
+repository can show, such as 3D printing. Spell a tool the same way in every project, or it is
+counted as two.
+
+## Taken apart
+
+Between the robot and the bench the two arms come back as models that take themselves apart
+(`app/MyUI/Teardowns.tsx`): `teardowns` in `lib/site.ts`, a figure each. A window 1024 px wide or
+more gets the picture itself, `public/teardown/<file>.html` in a frame, which the visitor can
+turn. A narrower one gets the film of the same tour, which plays only while it is in view. Neither
+is fetched until the visitor is near, and a visitor who has asked for less motion gets the film
+with controls and nothing playing. Each figure's `note` says what is modelled and what is drawn,
+because nothing in the picture does. A project or a build with `teardown` set to a figure's id
+gets a link to it. How the pictures are built is in `teardown/README.md`.
+
 ## The bench
 
 After the three acts come the smaller builds (`app/MyUI/Bench.tsx`): `builds` in `lib/site.ts`, a

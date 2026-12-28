@@ -1,13 +1,13 @@
 import { community } from "@/lib/site";
 import { Halftone } from "./Halftone";
 import { Reveal } from "./Reveal";
-import { Toolkit } from "./Toolkit";
+import { SkillOrb } from "./SkillOrb";
 
 export function About() {
   return (
     <section id="about" className="scroll-mt-16 bg-[var(--ink)] text-white">
       <Halftone dot="var(--marigold)" />
-      <Toolkit />
+      <SkillOrb short />
 
       <div className="wrap grid gap-x-20 gap-y-10 pt-16 pb-24 sm:pb-32 lg:grid-cols-[1fr_1.2fr]">
         <h2 className="display text-[clamp(2.5rem,6.6vw,5.75rem)] text-[var(--marigold)] lg:col-span-2">And I pass it on</h2>
