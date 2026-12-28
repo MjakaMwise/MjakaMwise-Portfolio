@@ -132,13 +132,18 @@ follow say when the arm grows, the window fades and the bench is ruled.
 ## The toolkit
 
 The toolkit is counted from the projects, not written by hand (`lib/skills.ts`). Every name in a
-project's `tech` is a tool. `/toolkit` (`app/MyUI/Skills.tsx`) gives each tool used twice or more
-its own story: how many projects it is in, which ones, and the tools it shares the most projects
-with. Tools used once are listed under their layer. The home page's three layers show the six
-most used tools of each and link to that page. In `lib/site.ts`, `placed` says which layer a tool
-belongs to (one not named there counts as the web's), and a layer's `extra` holds what no
-repository can show, such as 3D printing. Spell a tool the same way in every project, or it is
-counted as two.
+project's `tech` is a tool. `/toolkit` (`app/MyUI/Skills.tsx`) draws them all round one ring: a
+tool is a spoke of dots, a dot for each project that used it, and a line joins two tools that
+share a project. As a story the ring holds still and turns to each tool in its turn, and the
+words beside it say how many projects the tool is in, which ones, and the tools it shares the
+most with. The steps are the ring, the pairs, every tool used twice or more, then the tools used
+once. A spoke, or a tool under "Most often beside", is a way to that tool's step, and so is a link
+such as `/toolkit#tool-react`. Plain, the ring is a picture and the tools follow it down the page.
+
+The home page's three layers show the six most used tools of each and link to that page. In
+`lib/site.ts`, `placed` says which layer a tool belongs to (one not named there counts as the
+web's), and a layer's `extra` holds what no repository can show, such as 3D printing. Spell a
+tool the same way in every project, or it is counted as two.
 
 ## Taken apart
 

@@ -76,3 +76,8 @@ export const toolkit = shelves.map(({ id, area, extra }) => ({
 }));
 
 export const counts = { tools: skills.length, projects: total };
+
+/** Every pair of tools that share a project, for the lines drawn between them. */
+export const ties = skills
+  .flatMap((a, i) => skills.slice(i + 1).map((b) => ({ a: a.slug, b: b.slug, shared: both(a.name, b.name) })))
+  .filter((tie) => tie.shared > 0);

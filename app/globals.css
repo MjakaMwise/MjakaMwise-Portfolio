@@ -1135,104 +1135,383 @@
    * Put it under a block of that colour, or turn it over and put it on top of one. --s0 to --s7 are
    * the rows' sizes, from 1, where the dots have run together, to 0. Halftone.tsx moves them.
    */
-  /* "Made with" is 7.4 ems across. */
-  .index-title.skill-title {
-    font-size: min(13rem, 100cqw / 7.7);
+  /*
+   * The toolkit's page: a ring of tools beside the words for whichever tool it has turned to.
+   * As a story the stage holds still and each step of the scroll is a tool. Plain, the ring is a
+   * picture at the top and every tool's words follow it.
+   */
+  .ring-page {
+    overflow-x: clip;
   }
-  /* The toolkit's page. A tool on the cover, and beside another tool, is a chip with its count. */
-  .skill-cloud,
-  .skill-beside {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .ring-stage {
+    display: grid;
+    gap: 2rem;
+    padding: 6.5rem 1.25rem 4rem;
   }
-  .skill-cloud {
-    margin-top: 2.25rem;
+  .ring-figure {
+    position: relative;
+    width: min(100%, 34rem);
+    aspect-ratio: 1;
+    margin-inline: auto;
   }
-  .skill-cloud a,
-  .skill-beside a {
-    display: inline-flex;
-    gap: 0.5rem;
-    align-items: baseline;
-    padding: 0.35rem 0.75rem;
-    border: 1.5px solid currentColor;
-    border-radius: 999px;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-  .skill-cloud a:hover {
-    background: #fff;
-    color: var(--blue);
-  }
-  .skill-beside a:hover {
-    background: var(--ink);
-    color: #fff;
-  }
-  .skill-cloud b,
-  .skill-beside b {
-    font-family: var(--font-martian), ui-monospace, monospace;
-    font-size: 0.72em;
-    opacity: 0.75;
-  }
-  /* How much of the work a tool is in, against the most used one. */
-  .skill-bar {
-    display: block;
+  .ring-turn,
+  .ring-turn svg {
     width: 100%;
-    max-width: 34rem;
-    height: 0.5rem;
+    height: 100%;
+  }
+  .ring-turn svg {
+    overflow: visible;
+  }
+  .ring-spoke {
+    cursor: pointer;
+    fill: #fff;
+    opacity: 0.3;
+    transition: opacity 0.5s, fill 0.5s;
+  }
+  .ring-figure[data-quiet="true"] .ring-spoke {
+    opacity: 0.85;
+  }
+  .ring-spoke:hover,
+  .ring-spoke[data-on="true"] {
+    opacity: 1;
+  }
+  .ring-spoke[data-me="true"] {
+    fill: var(--marigold);
+  }
+  .ring-root {
+    opacity: 1;
+  }
+  .ring-tie {
+    stroke: #fff;
+    opacity: 0.07;
+    transition: opacity 0.5s, stroke 0.5s;
+  }
+  .ring-tie[data-on="true"] {
+    stroke: var(--marigold);
+    opacity: 0.95;
+  }
+  .ring-name {
+    opacity: 0;
+    fill: #fff;
+    font-family: var(--font-martian), ui-monospace, monospace;
+    font-size: 19px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    pointer-events: none;
+    transition: opacity 0.4s;
+    paint-order: stroke;
+    stroke: var(--ink);
+    stroke-width: 7px;
+  }
+  .ring-name[data-on="true"] {
+    opacity: 1;
+  }
+  .ring-shared {
+    fill: var(--marigold);
+  }
+  .ring-hub {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-content: center;
+    justify-items: center;
+    pointer-events: none;
+    container-type: inline-size;
+  }
+  .ring-hub b {
+    font-size: 21cqw;
+    line-height: 0.9;
+    color: var(--marigold);
+  }
+  .ring-hub span {
+    margin-top: 0.4rem;
+    font-size: max(0.5rem, 1.9cqw);
+    color: rgb(255 255 255 / 0.7);
+  }
+  .ring-panel {
+    padding-block: 2.5rem;
+    border-top: 1px solid rgb(255 255 255 / 0.2);
+    scroll-margin-top: 5rem;
+  }
+  .ring-title {
+    margin-top: 1rem;
+    font-size: clamp(3rem, 9vw, 7.5rem);
+    color: var(--marigold);
+  }
+  .ring-name-big {
     margin-top: 0.9rem;
-    border-radius: 999px;
-    background: linear-gradient(to right, var(--blue) calc(var(--share) * 100%), #e7e3da 0);
+    font-size: clamp(2.25rem, 5.4vw, 5rem);
+    color: var(--marigold);
+    text-wrap: balance;
   }
-  .skill-line {
-    display: grid;
-    gap: 0.5rem;
+  .ring-lead {
+    max-width: 44ch;
     margin-top: 1.1rem;
+    font-size: clamp(1.05rem, 1.5vw, 1.35rem);
+    line-height: 1.5;
+    text-wrap: pretty;
   }
-  .skill-built {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem 1.1rem;
-    max-width: 62ch;
-    font-size: 1.05rem;
-    font-weight: 600;
-  }
-  .skill-pairs {
-    display: grid;
-    gap: 0.9rem;
+  .ring-hint {
     margin-top: 2rem;
+    color: var(--marigold);
   }
-  .skill-pairs li {
+  .ring-cols {
+    display: grid;
+    gap: 1.5rem 2.5rem;
+    margin-top: 1.75rem;
+  }
+  .ring-list {
+    margin-top: 0.6rem;
+    font-size: 1rem;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .ring-list li {
+    display: inline;
+  }
+  .ring-list li:not(:last-child)::after {
+    content: " / ";
+    color: rgb(255 255 255 / 0.35);
+    font-weight: 400;
+  }
+  .ring-rest {
+    display: none !important;
+  }
+  .ring-built {
+    text-decoration: underline;
+    text-decoration-color: rgb(255 255 255 / 0.35);
+    text-underline-offset: 4px;
+  }
+  .ring-built[data-told="true"] {
+    text-decoration-color: var(--marigold);
+    text-decoration-thickness: 2px;
+  }
+  .ring-built:hover {
+    color: var(--marigold);
+  }
+  /* A tool it is used beside: its name, the count, and a rule as long as the share of projects. */
+  .ring-beside {
+    display: grid;
+    gap: 0.55rem;
+    margin-top: 0.7rem;
+  }
+  .ring-beside li {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
-    gap: 0.35rem 1rem;
+    gap: 0 1rem;
     align-items: baseline;
-    font-size: clamp(1.15rem, 2.4vw, 1.75rem);
+    padding-bottom: 0.4rem;
+    font-weight: 600;
+    background: linear-gradient(to right, var(--marigold) calc(var(--share) * 100%), rgb(255 255 255 / 0.18) 0) bottom / 100% 3px no-repeat;
   }
-  .skill-pairs a:hover {
-    color: var(--blue);
+  .ring-beside button {
+    text-align: left;
+    cursor: pointer;
   }
-  .skill-pairs i {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    height: 0.5rem;
-    border-radius: 999px;
-    background: linear-gradient(to right, var(--marigold) calc(var(--share) * 100%), #e7e3da 0);
+  .ring-beside button:hover {
+    color: var(--marigold);
   }
-  .skill-once {
-    margin-top: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 2px solid var(--ink);
+  .ring-beside b {
+    font-family: var(--font-martian), ui-monospace, monospace;
+    font-size: 0.8rem;
+    color: var(--marigold);
   }
-  .skill-once ul {
+  .ring-once {
     display: grid;
-    gap: 0.5rem 2.5rem;
-    margin-top: 1rem;
-    font-size: 1.05rem;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 0.35rem 2rem;
+    margin-top: 1.25rem;
+    font-size: 0.95rem;
   }
-  @media (min-width: 48rem) {
-    .skill-once ul {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
+  .ring-once b {
+    color: var(--marigold);
+  }
+  .ring-rule {
+    display: none;
+  }
+  @media (min-width: 64rem) {
+    .ring-stage {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 3rem;
+      align-items: start;
+      padding-inline: max(2rem, (100vw - 84rem) / 2);
+    }
+    .ring-figure {
+      position: sticky;
+      top: 6rem;
+      width: min(100%, 100svh - 8rem);
+    }
+    .ring-cols {
+      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+    }
+  }
+
+  /* As a story. */
+  [data-story] .ring-scene {
+    height: calc(100vh + (var(--steps) - 1) * 62vh);
+  }
+  [data-story] .ring-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: hidden;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: 0.5rem;
+    padding: 5rem 1.25rem 1rem;
+  }
+  [data-story] .ring-figure {
+    position: relative;
+    top: auto;
+    /* Turned to three o'clock, the tool in hand points off the right edge: the ring is set left and cut. */
+    width: min(92vw, 40svh);
+  }
+  [data-story] .ring-words {
+    position: relative;
+    min-height: 0;
+  }
+  [data-story] .ring-panel {
+    position: absolute;
+    inset: 0;
+    padding-block: 0.25rem 0;
+    border: 0;
+    opacity: 0;
+    visibility: hidden;
+    translate: 0 1.5rem;
+    transition: opacity 0.35s, translate 0.45s, visibility 0s 0.35s;
+  }
+  [data-story] .ring-panel[data-on="true"] {
+    opacity: 1;
+    visibility: visible;
+    translate: 0 0;
+    transition: opacity 0.45s 0.12s, translate 0.5s 0.12s;
+  }
+  [data-story] .ring-list li:nth-child(n + 7):not(.ring-rest) {
+    display: none;
+  }
+  [data-story] .ring-list li:nth-child(6)::after {
+    content: " ";
+  }
+  [data-story] .ring-rest {
+    display: inline !important;
+    font-weight: 500;
+    opacity: 0.75;
+  }
+  [data-story] .ring-name-big {
+    font-size: clamp(1.9rem, min(5.4vw, 7svh), 5rem);
+  }
+  [data-story] .ring-once {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.1rem 1rem;
+    margin-top: 0.75rem;
+    font-size: clamp(0.62rem, 1.45svh, 0.9rem);
+    line-height: 1.35;
+  }
+  [data-story] .ring-rule {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    display: flex;
+    width: 100%;
+    height: 4px;
+    gap: 2px;
+  }
+  .ring-rule li {
+    flex: 1;
+    background: rgb(255 255 255 / 0.16);
+    transition: background 0.3s;
+  }
+  .ring-rule li[data-past="true"] {
+    background: rgb(255 255 255 / 0.55);
+  }
+  .ring-rule li[data-on="true"] {
+    background: var(--marigold);
+  }
+  @media (max-width: 63.99rem) {
+    [data-story] .ring-cols {
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 1rem;
+      margin-top: 0.9rem;
+    }
+    [data-story] .ring-lead {
+      margin-top: 0.6rem;
+      font-size: 0.98rem;
+      line-height: 1.4;
+    }
+    [data-story] .ring-list {
+      font-size: 0.86rem;
+    }
+    [data-story] .ring-list li:nth-child(n + 5):not(.ring-rest) {
+      display: none;
+    }
+    [data-story] .ring-beside {
+      gap: 0.3rem;
+      font-size: 0.86rem;
+    }
+    [data-story] .ring-beside li:nth-child(n + 4) {
+      display: none;
+    }
+    [data-story] .ring-once {
+      display: block;
+      font-size: clamp(0.6rem, 1.5svh, 0.8rem);
+      line-height: 1.5;
+    }
+    [data-story] .ring-once li {
+      display: inline;
+    }
+    [data-story] .ring-once li:not(:last-child)::after {
+      content: " / ";
+      color: rgb(255 255 255 / 0.35);
+    }
+  }
+  @media (max-width: 63.99rem) and (max-height: 46rem) {
+    [data-story] .ring-panel:not(#ring) .ring-lead {
+      display: none;
+    }
+    [data-story] .ring-list li:nth-child(n + 4):not(.ring-rest) {
+      display: none;
+    }
+    [data-story] .ring-hint {
+      margin-top: 0.75rem;
+    }
+  }
+  @media (min-width: 64rem) {
+    [data-story] .ring-stage {
+      grid-template-columns: minmax(0, 11fr) minmax(0, 10fr);
+      grid-template-rows: minmax(0, 1fr);
+      gap: 4rem;
+      align-items: center;
+      padding: 5.5rem max(2rem, (100vw - 84rem) / 2) 2rem;
+    }
+    [data-story] .ring-figure {
+      width: min(100%, 100svh - 8.5rem);
+      margin-inline: 0 auto;
+      /* Larger than its column, and off the window's left edge: the tool in hand points at its words. */
+      scale: 1.22;
+      translate: -7% 0;
+    }
+    [data-story] .ring-words {
+      height: min(100%, 38rem);
+    }
+    [data-story] .ring-panel {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+    [data-story] .ring-list li:nth-child(n + 7):not(.ring-rest) {
+      display: inline;
+    }
+    [data-story] .ring-list li:nth-child(6)::after {
+      content: " / ";
+    }
+    [data-story] .ring-rest[data-wide="false"] {
+      display: none !important;
+    }
+    [data-story] .ring-list li:nth-child(n + 11):not(.ring-rest) {
+      display: none;
+    }
+    [data-story] .ring-list li:nth-child(10)::after {
+      content: " ";
     }
   }
 
