@@ -3,11 +3,13 @@ import { useMotionValueEvent, useScroll, useSpring } from "motion/react";
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { roomShots, shotOf, stateInWords } from "@/lib/room-shots";
+import { link } from "@/lib/remote";
 import { projects } from "@/lib/site";
 import { isStory, onStoryChange } from "@/lib/story";
 import { cn } from "@/lib/utils";
 import { ActHeading } from "./ActHeading";
 import { Halftone } from "./Halftone";
+import { Remote } from "./Remote";
 import { Room } from "./Room";
 
 const room = projects.find((p) => p.act === "space")!;
@@ -22,6 +24,10 @@ const asks = [
 // From here to the end, the drawing gives way to a picture of the real room. The pictures are
 // fetched a little before that, so the first is there when it is wanted.
 const REAL = 0.86;
+// The remote comes up once the room has stood up.
+const HANDS_ON = 0.3;
+// What a phone can ask of the room, as the smart home's own remote names it: which switch, and on or off.
+const heard: Record<string, [ask: number, on: string]> = { curtain1: [0, "close"], curtain2: [0, "close"], fan: [1, "on"], light: [2, "night"] };
 const NEAR = 0.6;
 const shotNames = Object.keys(roomShots);
 
@@ -43,6 +49,8 @@ export function ActSpace() {
   const [sent, setSent] = useState(0);
   const [real, setReal] = useState(false);
   const [near, setNear] = useState(false);
+  const [hands, setHands] = useState(false);
+  const reachedNow = useRef(0);
   // The pictures of the real room wanted so far, the latest last, and those that have arrived.
   const [wanted, setWanted] = useState<string[]>([]);
   const [arrived, setArrived] = useState<string[]>([]);
@@ -59,7 +67,22 @@ export function ActSpace() {
     }
     setReal(story && value >= REAL);
     setNear(story && value >= NEAR);
+    setHands(value >= HANDS_ON);
   });
+  useEffect(() => {
+    reachedNow.current = reached;
+  }, [reached]);
+  // A phone sets a switch, whatever the scroll has done with it.
+  useEffect(
+    () =>
+      link.hear((item, name) => {
+        if (!heard[item]) return;
+        const [ask, on] = heard[item];
+        setTurned((was) => was.map((flag, i) => (i === ask ? (name === on) !== i < reachedNow.current : flag)));
+        setSent((count) => count + 1);
+      }),
+    [],
+  );
 
   // Plain, there is no drawing to ask anything of.
   useEffect(
@@ -134,14 +157,16 @@ export function ActSpace() {
                 {room.summary}
               </p>
               <p className="label mt-5 opacity-65 story:max-sm:hidden">{room.tech.join(" · ")}</p>
-              <div className="mt-6 flex flex-wrap gap-2 plain:hidden story:max-sm:mt-3" role="group" aria-label="The phone’s controls">
-                {asks.map((ask, i) => (
-                  <button key={ask.name} type="button" aria-pressed={done[i]} onClick={() => press(i)} className="ask label">
-                    {ask.name}
-                  </button>
-                ))}
-              </div>
-              <p className="label mt-3 opacity-65 plain:hidden max-sm:hidden">Keep scrolling, or press them yourself</p>
+              <Remote kind="home" on={hands} className="mt-6 plain:hidden story:max-sm:mt-3">
+                <div className="flex flex-wrap gap-2" role="group" aria-label="The phone’s controls">
+                  {asks.map((ask, i) => (
+                    <button key={ask.name} type="button" aria-pressed={done[i]} onClick={() => press(i)} className="ask label">
+                      {ask.name}
+                    </button>
+                  ))}
+                </div>
+                <p className="label mt-3 opacity-65 max-sm:hidden">Keep scrolling, or press them yourself</p>
+              </Remote>
               <p className="mt-6 text-lg font-semibold story:max-sm:mt-3">
                 <a className="link" href={room.code}>
                   View code<span className="sr-only"> for {room.title}</span>

@@ -2,6 +2,7 @@
 import type { MotionValue } from "motion/react";
 import { useEffect, useRef } from "react";
 import { FARTHEST, L1, L2, NEAREST, solveIK } from "@/lib/arm";
+import { armRemote } from "@/lib/arm-remote";
 import { isStory } from "@/lib/story";
 import { cn } from "@/lib/utils";
 
@@ -178,19 +179,23 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
       const step = Math.min(now - last, 50);
       last = now;
       const { at: goal, ink, out } = scripted();
-      // The arm can't be steered until it is out of its screen.
-      const held = out < 1 ? null : mouse;
+      // The arm can't be steered until it is out of its screen. A remote comes before the mouse.
+      const held = out < 1 ? null : (armRemote.get() ?? mouse);
       steer += ((held ? 1 : 0) - steer) * (1 - Math.exp(-step / 140));
       const want = held ? mix(goal, held, steer) : mix(goal, at, steer);
       const k = 1 - Math.exp(-step / 70);
       at = [at[0] + (want[0] - at[0]) * k, at[1] + (want[1] - at[1]) * k];
-      const settled = !held && steer < 0.002 && Math.hypot(want[0] - at[0], want[1] - at[1]) < 0.05;
-      if (settled) at = goal;
+      const settled = (held ? steer > 0.998 : steer < 0.002) && Math.hypot(want[0] - at[0], want[1] - at[1]) < 0.05;
+      if (settled) at = held ?? goal;
+      armRemote.report(at);
       draw(ink, out);
       frame = settled ? 0 : requestAnimationFrame(tick);
     };
     const show = () => {
-      const { ink, out } = scripted();
+      const { at: goal, ink, out } = scripted();
+      // With less motion asked for, the arm steps straight to where a remote puts it.
+      if (reduced) at = (out < 1 ? null : armRemote.get()) ?? goal;
+      armRemote.report(at);
       draw(ink, out);
     };
     const wake = () => {
@@ -215,10 +220,12 @@ export function Blueprint({ progress, className }: { progress: MotionValue<numbe
 
     show();
     const unsubscribe = progress.on("change", wake);
+    const unhand = armRemote.on(wake);
     svg.addEventListener("pointermove", onMove);
     svg.addEventListener("pointerleave", onLeave);
     return () => {
       unsubscribe();
+      unhand();
       svg.removeEventListener("pointermove", onMove);
       svg.removeEventListener("pointerleave", onLeave);
       cancelAnimationFrame(frame);
