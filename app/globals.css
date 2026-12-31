@@ -504,6 +504,253 @@
     color: var(--ink);
   }
 
+  /* The remote: ways to take a scene over yourself, and the controls of the one chosen. */
+  .remote {
+    --on: var(--blue);
+    --on-ink: #fff;
+    max-width: 27rem;
+    transition:
+      opacity 0.5s,
+      translate 0.6s cubic-bezier(0.2, 1.4, 0.4, 1),
+      visibility 0.5s;
+  }
+  .on-dark .remote {
+    --on: var(--marigold);
+    --on-ink: var(--ink);
+  }
+  /* In a story it comes up when its scene has got to the part that can be worked. */
+  [data-story] .remote[data-on="false"] {
+    visibility: hidden;
+    opacity: 0;
+    translate: 1.5rem 0;
+  }
+  .remote-tabs {
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    border: 2px solid currentColor;
+    border-radius: 999px;
+    padding: 0.2rem;
+  }
+  .remote-tabs > span {
+    padding-inline: 0.7rem 0.6rem;
+    opacity: 0.7;
+  }
+  .remote-tabs button {
+    min-height: 2.1rem;
+    padding-inline: 0.8rem;
+    border-radius: 999px;
+    white-space: nowrap;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      color 0.25s;
+  }
+  .remote-tabs button[aria-pressed="true"] {
+    background: var(--on);
+    color: var(--on-ink);
+  }
+  .remote-body {
+    margin-top: 0.85rem;
+  }
+  .remote-body p:not(.label) {
+    max-width: 30ch;
+    font-size: 0.95rem;
+    line-height: 1.4;
+  }
+
+  /* Arrows in a cross, with the way home in the middle. */
+  .pad {
+    display: grid;
+    grid-template: ". up ." 3rem "left home right" 3rem ". down ." 3rem / 3rem 4.25rem 3rem;
+    gap: 0.35rem;
+    width: max-content;
+    touch-action: none;
+    user-select: none;
+  }
+  .pad-key {
+    display: grid;
+    place-items: center;
+    border: 2px solid currentColor;
+    border-radius: 0.8rem;
+    cursor: pointer;
+    transition:
+      background-color 0.15s,
+      color 0.15s,
+      scale 0.15s;
+  }
+  .pad-key svg {
+    width: 1.5rem;
+    fill: currentColor;
+  }
+  .pad-key:active {
+    background: var(--on);
+    color: var(--on-ink);
+    scale: 0.94;
+  }
+  .pad-home {
+    border-radius: 999px;
+  }
+
+  .phone-link,
+  .hand-link {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+  }
+  .qr {
+    flex: none;
+    width: 8.25rem;
+    height: 8.25rem;
+  }
+  .phone-link [data-state]::before {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.5rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    content: "";
+  }
+  .phone-link [data-state="waiting"]::before {
+    animation: running 1.4s ease-in-out infinite;
+  }
+  .phone-link [data-state="linked"]::before {
+    border-color: var(--on);
+    background: var(--on);
+  }
+  .hand-link video {
+    flex: none;
+    width: 9.5rem;
+    aspect-ratio: 4 / 3;
+    border: 2px solid currentColor;
+    border-radius: 0.8rem;
+    background: rgb(0 0 0 / 0.25);
+    object-fit: cover;
+    /* A mirror: a hand moved to the right goes right. */
+    scale: -1 1;
+  }
+  .hand-link video[data-on="true"] {
+    border-color: var(--on);
+  }
+  /* On a small screen the pad is one row, and a phone has no need to scan itself. */
+  @media (max-width: 639.98px) {
+    [data-story] .remote-tabs > span,
+    [data-story] .remote-tabs [data-mode="phone"] {
+      display: none;
+    }
+    [data-story] .remote-body {
+      margin-top: 0.6rem;
+    }
+    [data-story] .pad {
+      grid-template: "left down up right home" 2.6rem / 2.9rem 2.9rem 2.9rem 2.9rem 4.25rem;
+    }
+    /* The arm's write-up closes up, to leave the drawing the room the remote takes. */
+    [data-story] .arm-words > * {
+      margin-top: 0.6rem;
+    }
+    [data-story] .arm-words > p:first-of-type {
+      font-size: 1rem;
+      line-height: 1.45;
+    }
+    [data-story] .arm-words > .label {
+      display: none;
+    }
+    /* The camera's way is one row too: the picture, and the button that says how it stands. */
+    [data-story] .hand-link video {
+      width: 3.5rem;
+      border-radius: 0.5rem;
+    }
+    [data-story] .hand-link p:not([role="alert"]) {
+      display: none;
+    }
+    [data-story] .hand-link .ask {
+      margin-top: 0;
+    }
+  }
+
+  /* The remote as a phone has it: a page of its own, all of it controls. */
+  .remote-page {
+    min-height: 100svh;
+    background: var(--ink);
+    color: #fff;
+  }
+  .remote-pad {
+    --on: var(--marigold);
+    --on-ink: var(--ink);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.25rem;
+    max-width: 26rem;
+    min-height: 100svh;
+    margin-inline: auto;
+    padding: 1.75rem 1.25rem 2rem;
+    text-align: center;
+    transition: background-color 0.5s;
+  }
+  .remote-pad .pad {
+    grid-template: ". up ." 5.5rem "left home right" 5.5rem ". down ." 5.5rem / 5.5rem 5.5rem 5.5rem;
+    gap: 0.6rem;
+    margin-block: auto;
+  }
+  .remote-pad .pad-key {
+    border-radius: 1.4rem;
+  }
+  .remote-pad .pad-key svg {
+    width: 2.6rem;
+  }
+  .remote-pad .pad-home {
+    border-color: var(--marigold);
+    border-radius: 50%;
+    color: var(--marigold);
+  }
+  .remote-there::before {
+    display: inline-block;
+    width: 0.55rem;
+    height: 0.55rem;
+    margin-right: 0.5rem;
+    border: 2px solid currentColor;
+    border-radius: 50%;
+    content: "";
+  }
+  .remote-there[data-there="true"]::before {
+    border-color: var(--marigold);
+    background: var(--marigold);
+  }
+  .remote-switches {
+    display: grid;
+    gap: 0.75rem;
+    width: 100%;
+    margin-block: auto;
+  }
+  .remote-switches button {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 5.25rem;
+    padding-inline: 1.4rem;
+    border: 2px solid currentColor;
+    border-radius: 1.4rem;
+    font-size: 1.35rem;
+    cursor: pointer;
+    transition:
+      background-color 0.25s,
+      border-color 0.25s,
+      color 0.25s;
+  }
+  .remote-switches button[aria-pressed="true"] {
+    border-color: var(--marigold);
+    background: var(--marigold);
+    color: var(--ink);
+  }
+  .remote-hint {
+    max-width: 28ch;
+    font-size: 0.95rem;
+    line-height: 1.4;
+    opacity: 0.7;
+  }
+
   /* Phone, Firebase, scene: three stops on a wire, with a signal running along it. */
   .wire {
     position: relative;

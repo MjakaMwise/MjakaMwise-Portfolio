@@ -148,6 +148,28 @@ tool belongs to (one not named there counts as the web's), and a layer's `extra`
 repository can show, such as 3D printing. Spell a tool the same way in every project, or it is
 counted as two.
 
+## The remote
+
+The robotic arm and the smart home can be taken over by whoever is looking. Beside each is a
+remote (`app/MyUI/Remote.tsx`) with a choice of ways:
+
+- **On screen**: arrows that move the arm's gripper, and the room's three switches.
+- **Your phone**: a QR code. The phone that scans it opens `/remote` (`app/MyUI/RemotePad.tsx`),
+  a page that is all controls, and what is pressed there happens on the big screen.
+- **Camera**, for the arm: a hand held up to the webcam. The gripper follows the index fingertip.
+  MediaPipe's hand tracker runs in the page (`lib/hand.ts`), so the picture never leaves the
+  device. Its code and model are fetched only when a visitor turns the camera on.
+
+The phone reaches the screen through the smart home's own Firebase database, under that project's
+rules (`lib/remote.ts`). The rules accept only the names of the smart home's commands, so the
+arm's arrows are sent as its `view` commands. The database's address is read from the smart
+home's published `firebase-config.js`, not copied here. Each tab gets a room code nobody can
+guess, and it is the code in the QR that ties one phone to one screen. To use another database,
+or the Firebase emulator, set `NEXT_PUBLIC_REMOTE_DB` to its address when building.
+
+Whatever holds the arm's gripper that is not the scroll or the mouse goes through
+`lib/arm-remote.ts`, which the drawing reads every frame.
+
 ## Taken apart
 
 Between the robot and the bench the two arms come back as models that take themselves apart
