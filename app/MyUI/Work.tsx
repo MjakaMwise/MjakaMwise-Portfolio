@@ -1,25 +1,21 @@
-import { total } from "@/lib/catalogue";
 import { ActRobot } from "./ActRobot";
 import { ActSpace } from "./ActSpace";
-import { ActWeb } from "./ActWeb";
-import { Bench } from "./Bench";
 import { Halftone } from "./Halftone";
 import { Teardowns } from "./Teardowns";
 
 /**
- * The work, in the three acts the cover's line promised: web apps, 3D scenes and the occasional
- * robot. Then both arms taken apart, and the bench, with everything smaller.
+ * The work that gets a scene of its own: the robotic arm first, then the smart home, then both
+ * arms taken apart. The toolkit and the rest of the projects follow it on the page.
  */
 export function Work() {
   return (
     <section id="work" className="scroll-mt-16 bg-white">
-      <Halftone dot="var(--ink)" />
-      <ActWeb />
-      <ActSpace />
+      {/* The cover ended on ink, and the robot's sheet is blue. */}
+      <Halftone dot="var(--ink)" className="bg-[var(--blue)]" />
       <ActRobot />
+      <Halftone dot="var(--blue)" />
+      <ActSpace />
       <Teardowns />
-      {/* The count is worked out here, on the server, so the list's own words stay out of the bench's script. */}
-      <Bench total={total} />
     </section>
   );
 }

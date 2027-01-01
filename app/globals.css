@@ -504,6 +504,216 @@
     color: var(--ink);
   }
 
+  /* The projects as tiles, and beside them the panel where the dots draw what a tile was made with. */
+  .tiles-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .tile-side {
+    position: sticky;
+    top: 5.25rem;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 0.5rem 1rem 0.5rem 0.5rem;
+    border-radius: 1.1rem;
+    background: var(--ink);
+    color: #fff;
+    box-shadow: 0 0.6rem 1.4rem rgb(21 19 15 / 0.22);
+  }
+  .tile-orb {
+    flex: none;
+    width: 4.5rem;
+    aspect-ratio: 1;
+  }
+  .tile-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .tile-made {
+    min-width: 0;
+  }
+  .tile-whose {
+    overflow: hidden;
+    color: rgb(255 255 255 / 0.7);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .tile-whose b {
+    color: var(--marigold);
+  }
+  .tile-tool {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    margin-top: 0.3rem;
+    color: var(--marigold);
+    font-family: var(--font-anybody), sans-serif;
+    font-size: clamp(1.05rem, 5.4vw, 1.35rem);
+    font-weight: 900;
+    font-stretch: 125%;
+    line-height: 1.1;
+    animation: tile-tool 0.9s 0.35s both;
+  }
+  .tile-tool .orb-logo {
+    width: 1.5em;
+    height: 1.5em;
+    border-radius: 0.3em;
+  }
+  @keyframes tile-tool {
+    from {
+      opacity: 0;
+      translate: 0 0.4rem;
+    }
+  }
+  .tile-tech,
+  .tile-hint {
+    display: none;
+  }
+  .tile-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  @media (min-width: 40rem) {
+    .tile-grid {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+  .tile article {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    overflow: hidden;
+    border: 2px solid var(--ink);
+    border-radius: 1rem;
+    background: #fff;
+    transition:
+      translate 0.35s cubic-bezier(0.2, 0.7, 0.2, 1),
+      box-shadow 0.35s cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  [data-story] .tile[data-on="true"] article {
+    box-shadow: 0.5rem 0.5rem 0 var(--ink);
+    translate: -0.25rem -0.25rem;
+  }
+  /* The art keeps its own shape, whatever the bench asked of a card's. */
+  .tile-grid .tile .tile-art.tile-art {
+    flex: none;
+    aspect-ratio: 16 / 10;
+    min-height: 0;
+    container-type: inline-size;
+  }
+  .tile-art[data-phone] {
+    background: #1f9d70;
+  }
+  .tile-art[data-phone] .build-shot {
+    top: 8%;
+    left: 50%;
+    width: auto;
+    height: 130%;
+    translate: -50% 0;
+    border: 5px solid var(--ink);
+    border-radius: 1.2rem;
+  }
+  .tile-face {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    padding: 1.25rem;
+    color: #fff;
+    font-size: clamp(1.5rem, 9cqw, 2.6rem);
+    line-height: 1;
+    text-align: center;
+    text-wrap: balance;
+    /* Dots thinning out from a corner, as between the page's colours. */
+    background-image: radial-gradient(circle, rgb(255 255 255 / 0.22) 1.6px, transparent 2.2px);
+    background-size: 0.8rem 0.8rem;
+  }
+  .tile-words {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1.1rem 1.25rem 1.3rem;
+  }
+  .tile-words h3 {
+    font-size: 1.5rem;
+    line-height: 1.1;
+  }
+  .tile-summary {
+    display: -webkit-box;
+    overflow: hidden;
+    font-size: 0.98rem;
+    line-height: 1.45;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+  }
+  .tile-links {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0.35rem 1.1rem;
+    margin-top: auto;
+    padding-top: 0.4rem;
+    font-weight: 600;
+  }
+  @media (min-width: 64rem) {
+    .tiles-body {
+      grid-template-columns: minmax(0, 1fr) 20rem;
+      align-items: start;
+      gap: 2.5rem;
+    }
+    .tile-side {
+      top: 6.5rem;
+      grid-area: 1 / 2;
+      flex-direction: column;
+      align-items: stretch;
+      gap: 0.5rem;
+      padding: 1.1rem 1.25rem 1.4rem;
+      border-radius: 1.5rem;
+      box-shadow: 0.6rem 0.6rem 0 var(--blue);
+    }
+    /* No taller than a short window can show with the words under it. */
+    .tile-orb {
+      width: min(100%, 33vh);
+      margin-inline: auto;
+    }
+    .tile-tool {
+      min-height: 2.3em;
+      font-size: 1.7rem;
+    }
+    .tile-tech {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.2rem 0.9rem;
+      margin-top: 0.8rem;
+      padding-top: 0.8rem;
+      border-top: 1px solid rgb(255 255 255 / 0.25);
+      color: rgb(255 255 255 / 0.55);
+    }
+    .tile-tech li {
+      transition: color 0.5s;
+    }
+    .tile-tech li[data-on="true"] {
+      color: var(--marigold);
+    }
+    .tile-hint {
+      display: block;
+      margin-top: 0.9rem;
+      color: rgb(255 255 255 / 0.45);
+      font-size: 0.62rem;
+      line-height: 1.6;
+    }
+    /* Beside the panel the tile has no need to list its tools again. */
+    [data-story] .tile-with {
+      display: none;
+    }
+  }
+
   /* The remote: ways to take a scene over yourself, and the controls of the one chosen. */
   .remote {
     --on: var(--blue);

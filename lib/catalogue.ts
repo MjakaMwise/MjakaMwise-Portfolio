@@ -1,4 +1,4 @@
-import { builds, type Group, groups, more, projects } from "./site";
+import { builds, type Group, groups, more, projects, tiles } from "./site";
 
 /** What a project, a build and an entry have in common, which is all a row of the list needs. */
 type Source = {
@@ -35,7 +35,9 @@ const row = ({ id, group, kind, title, summary, tech, live, liveLabel, code }: S
   story,
 });
 
-const everything = [...projects.map((p) => row(p, true)), ...builds.map((b) => row(b, true)), ...more.map((m) => row(m, false))];
+// On the home page: the robot's and the room's own scenes, and whatever has a tile.
+const onHome = new Set([...projects.filter((p) => p.act !== "web").map((p) => p.id), ...tiles.order]);
+const everything = [...projects, ...builds, ...more].map((item) => row(item, onHome.has(item.id)));
 
 // An id is an address on the page, and so is a heading's key. Two things that share one stop the
 // build here, which is better than a link that lands on the wrong row.
@@ -51,7 +53,7 @@ for (const { id } of everything) {
  * lib/site.ts. The rows are numbered straight through.
  */
 export const catalogue = (Object.keys(groups) as Group[])
-  .map((id) => ({ id, ...groups[id], rows: everything.filter((item) => item.group === id) }))
+  .map((id) => ({ id, ...groups[id], rows: everything.filter((item) => item.group === id).sort((a, b) => Number(b.story) - Number(a.story)) }))
   .filter((group) => group.rows.length > 0)
   .map((group, g, all) => {
     const before = all.slice(0, g).reduce((sum, earlier) => sum + earlier.rows.length, 0);
@@ -60,4 +62,4 @@ export const catalogue = (Object.keys(groups) as Group[])
 
 /** How many pieces of work there are, and how many of them the story tells. */
 export const total = everything.length;
-export const told = projects.length + builds.length;
+export const told = everything.filter((item) => item.story).length;
