@@ -3,6 +3,10 @@ import chemLab from "@/app/assets/builds/chem-lab.jpg";
 import president from "@/app/assets/builds/president.jpg";
 import snake from "@/app/assets/builds/snake.jpg";
 import study from "@/app/assets/builds/study.jpg";
+import centvisorShot from "@/app/assets/tiles/centvisor.jpg";
+import felixShot from "@/app/assets/tiles/felix.jpg";
+import jsecurityShot from "@/app/assets/tiles/jsecurity.jpg";
+import nilatextShot from "@/app/assets/tiles/nilatext.jpg";
 import afya from "@/app/assets/work/afya.jpg";
 import arm from "@/app/assets/work/arm.jpg";
 import fahamu from "@/app/assets/work/fahamu.jpg";
@@ -30,27 +34,29 @@ export const links = {
 
 /**
  * The cover's line, "I build web apps, 3D scenes and the occasional robot", is also the contents
- * page of the work: it comes round three times, and each time one phrase of it is lit.
+ * page of the work: it comes round three times, and each time one phrase of it is lit. The work
+ * is told from the end of the line back to its start, in the order of `actOrder`.
  */
 export const acts = {
   web: {
     phrase: "web apps",
     title: "Web apps",
-    lead: "It started with web pages. These three are about everyday life in Kenya: who governs you, where students learn science, and how a family pays for care.",
+    lead: "And the everyday work: websites built for clients, tools I made for myself, and apps about life in Kenya.",
   },
   space: {
     phrase: "3D scenes",
     title: "3D scenes",
-    lead: "Then I wanted the screen to have depth.",
+    lead: "Next, a screen with depth: a room you can reach into from your phone.",
   },
   robot: {
     phrase: "the occasional robot",
     title: "The occasional robot",
-    lead: "And then the code left the screen.",
+    lead: "Start where the code leaves the screen.",
   },
 };
 
 export type Act = keyof typeof acts;
+export const actOrder: Act[] = ["robot", "space", "web"];
 
 /**
  * The headings of the full list at /projects, in the order they come on that page. Every project,
@@ -208,12 +214,39 @@ export const teardowns: Teardown[] = [
   },
 ];
 
-/** The rest of the work: smaller builds, shown as a row of cards after the three acts. */
-export const bench = {
-  title: "Also on the bench",
-  lead: "Not everything fits in three acts. These are the smaller builds: a lab, two games, a study aid and a few tools.",
+/**
+ * The projects shown as tiles on the home page, in this order: websites built for clients first,
+ * then tools, then the rest. An id is that of a project, a build or an entry below. To feature
+ * another, add its id here; a tile with no picture gets its name on a coloured face.
+ */
+export const tiles = {
+  order: [
+    "jsecurity",
+    "centvisor",
+    "felix-malombe",
+    "simlab-kenya",
+    "greenfusion",
+    "bahari-studio",
+    "nilatext",
+    "hand-mouse",
+    "ssh-setup",
+    "sambaza",
+    "fahamu-kenya",
+    "afya-pochi",
+  ],
+  /** Where the client websites end and the tools end, for the labels on the tiles. */
+  hint: "Point at a tile, or scroll: the dots draw what it was made with",
 };
 
+/** Screenshots for tiles whose entry has none of its own, and what each shows. */
+export const shots: Record<string, { image: StaticImageData; alt: string }> = {
+  jsecurity: { image: jsecurityShot, alt: "JSecurity home page on dark navy: the headline Protect what matters most above figures for clients, response time and years" },
+  centvisor: { image: centvisorShot, alt: "Centvisor Consulting home page: the words Clarity, Structure, Foresight beside a photo of a meeting" },
+  "felix-malombe": { image: felixShot, alt: "Felix Malombe\u2019s home page: his name and the line Education leadership for a changing Africa beside his portrait" },
+  nilatext: { image: nilatextShot, alt: "Nilatext school portal home page: Your school day, in one place, beside a ring of icons for timetables and attendance" },
+};
+
+/** The smaller builds, with a picture or a drawing each. */
 export type Build = {
   id: string;
   /** Its heading on the full list. */
@@ -752,11 +785,10 @@ export const community = {
 export const chapters = [
   { id: "top", label: "Hello" },
   { id: "story", label: "Why" },
-  { id: "web", label: "Web apps" },
-  { id: "space", label: "3D scenes" },
   { id: "robot", label: "Robots" },
+  { id: "space", label: "3D scenes" },
   { id: "teardowns", label: "Taken apart" },
-  { id: "more", label: "More builds" },
   { id: "about", label: "Toolkit" },
+  { id: "more", label: "Projects" },
   { id: "contact", label: "Contact" },
 ];

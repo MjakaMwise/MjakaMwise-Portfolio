@@ -1,15 +1,15 @@
 "use client";
 import { motion, useScroll, useSpring, useTransform } from "motion/react";
 import { type CSSProperties, type ReactNode, useRef } from "react";
-import { type Act, acts } from "@/lib/site";
+import { type Act, actOrder, acts } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
-const order = Object.keys(acts) as Act[];
 // The last phrase starts on the second line and finishes on the third.
 const [opening, ...closing] = acts.robot.phrase.split(" ");
 
 const tones = {
   light: { dim: "text-[var(--ink)]/20", lit: "text-[var(--ink)]", marker: "var(--marigold)", lead: "" },
+  marigold: { dim: "text-[var(--ink)]/25", lit: "text-[var(--ink)]", marker: "#fff", lead: "" },
   blue: { dim: "text-white/35", lit: "text-white", marker: "var(--ink)", lead: "text-white/90" },
 };
 
@@ -37,7 +37,7 @@ export function ActHeading({ act, tone = "light" }: { act: Act; tone?: keyof typ
   return (
     <div ref={box} className="wrap act-heading pt-24 pb-14 sm:pt-32 sm:pb-20">
       <p className="label">
-        {String(order.indexOf(act) + 1).padStart(2, "0")} / {String(order.length).padStart(2, "0")}
+        {String(actOrder.indexOf(act) + 1).padStart(2, "0")} / {String(actOrder.length).padStart(2, "0")}
       </p>
       {/* Read out, the heading is the act's name. The line is there to be looked at. */}
       <h2 aria-label={acts[act].title} className={cn("display mt-5", dim)}>

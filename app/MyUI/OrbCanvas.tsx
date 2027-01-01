@@ -16,6 +16,8 @@ const EASE = 0.028;
 
 /** What the orb draws at a step: a logo if there is one, else the word. Neither, and it stays the orb. */
 export type Mark = { word?: string; logo?: string };
+/** Where the orb's middle is in its canvas and how big, and the share of the canvas a drawing may take. */
+export type Frame = { x: number; y: number; radius: number; w: number; h: number };
 
 const smooth = (from: number, to: number, value: number) => {
   const t = Math.min(Math.max((value - from) / (to - from), 0), 1);
@@ -36,11 +38,12 @@ function shuffled<T>(list: T[]) {
 /**
  * An orb of dots that turns, and that takes itself apart to draw a logo or write a word. `marks` has
  * one for each step of a scroll and `place` says which step the scroll is at, fractions included: between
- * two words the dots go back to being the orb. A step with no word is the orb.
+ * two words the dots go back to being the orb. A step with no word is the orb. `frame` places the
+ * orb in a canvas that isn't the toolkit's stage.
  *
  * It draws only while it is in view. On the plain page it is the orb, held still.
  */
-export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<number> }) {
+export function OrbCanvas({ marks, place, frame: set, className = "orb-canvas" }: { marks: Mark[]; place: MotionValue<number>; frame?: Frame; className?: string }) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const face = useRef<HTMLSpanElement>(null);
 
@@ -60,7 +63,7 @@ export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<
     let seen = false;
     let stopped = false;
 
-    const lay = () => (w >= WIDE ? BESIDE : NARROW);
+    const lay = () => set ?? (w >= WIDE ? BESIDE : NARROW);
 
     // Ink on a hidden canvas as dots: keep the points of a grid that land on it.
     const dots = (pad: HTMLCanvasElement, pen: CanvasRenderingContext2D) => {
@@ -134,7 +137,9 @@ export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<
       el.width = Math.round(w * ratio);
       el.height = Math.round(h * ratio);
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      count = w < 700 ? 1000 : 1700;
+      // Fewer dots on a small canvas, or they run together.
+      // A canvas that isn't shown has no size, and nothing to draw.
+      count = w < 2 || h < 2 ? 0 : w < 200 ? 300 : w < 700 ? 1000 : 1700;
       // Points spread evenly over a ball.
       sphere = new Float32Array(count * 3);
       late = new Float32Array(count);
@@ -146,7 +151,7 @@ export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<
         late[i] = ((i * 7919) % 1000) / 1000;
       }
       at = new Float32Array(count * 2).fill(Number.NaN);
-      shapes = marks.map((mark) => (mark.logo ? logo(mark.logo) : mark.word ? write(mark.word) : null));
+      shapes = marks.map((mark) => (!count ? null : mark.logo ? logo(mark.logo) : mark.word ? write(mark.word) : null));
     };
 
     const draw = (time: number) => {
@@ -222,12 +227,12 @@ export function OrbCanvas({ marks, place }: { marks: Mark[]; place: MotionValue<
       sized.disconnect();
       stopStory();
     };
-  }, [marks, place]);
+  }, [marks, place, set]);
 
   return (
     <>
       <span ref={face} aria-hidden="true" className="display sr-only" />
-      <canvas ref={canvas} aria-hidden="true" className="orb-canvas" />
+      <canvas ref={canvas} aria-hidden="true" className={className} />
     </>
   );
 }

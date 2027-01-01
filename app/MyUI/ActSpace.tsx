@@ -188,8 +188,8 @@ export function ActSpace() {
           </div>
         </div>
       </div>
-      {/* The robot's blue comes up out of whatever this scene ended on. */}
-      <Halftone up dot="var(--blue)" className={cn("transition-colors duration-700", dark && "story:bg-[var(--ink)]")} />
+      {/* The ink of what comes next comes up out of whatever this scene ended on. */}
+      <Halftone up dot="var(--ink)" className={cn("transition-colors duration-700", dark && "story:bg-[var(--ink)]")} />
     </div>
   );
 }

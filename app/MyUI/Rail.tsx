@@ -76,18 +76,13 @@ export function Rail() {
     };
   }, []);
 
-  // Along the bench the cards run under this column, edge to edge, and keep their own count.
-  const away = chapters[active].id === "more";
-
   return (
     <nav
       aria-label="Chapters"
-      inert={away}
       // Drawn as the difference from whatever is behind, the white dots show on every colour of the
       // page. Only the dots take the pointer, and only where there is one: the column lies over the page.
       className={cn(
-        "pointer-events-none fixed top-1/2 right-0 z-30 -translate-y-1/2 mix-blend-difference transition-opacity duration-300 plain:hidden min-[1400px]:right-2.5",
-        away && "opacity-0",
+        "pointer-events-none fixed top-1/2 right-0 z-30 -translate-y-1/2 mix-blend-difference plain:hidden min-[1400px]:right-2.5",
       )}
     >
       <ol>

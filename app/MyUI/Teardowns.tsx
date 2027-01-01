@@ -2,7 +2,6 @@
 import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import { teardown, teardowns, type Teardown } from "@/lib/site";
-import { Halftone } from "./Halftone";
 
 // Narrower than this, px, the names beside the parts are too small to read, so the film plays instead.
 const ROOM = 1024;
@@ -114,7 +113,6 @@ function Figure({ item }: { item: Teardown }) {
 export function Teardowns() {
   return (
     <div id="teardowns" className="on-dark scroll-mt-16 bg-[var(--ink)] text-white">
-      <Halftone dot="var(--blue)" />
       <div className="wrap pt-16 pb-20 sm:pt-24 sm:pb-28">
         <p className="label text-white/70">{teardown.label}</p>
         <h2 className="display mt-5 text-[clamp(2.5rem,6.6vw,5.75rem)]">{teardown.title}</h2>

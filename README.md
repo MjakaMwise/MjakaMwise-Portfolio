@@ -23,8 +23,8 @@ or `robot`. A new web project joins the others on the device that stays put. The
 are each built around their one project (`app/MyUI/ActSpace.tsx` and `app/MyUI/ActRobot.tsx`), so
 a second project there needs a place made for it.
 
-Anything else worth a picture goes on the bench: add it to `builds` in `lib/site.ts` and it gets
-a card. See [The bench](#the-bench).
+Anything else that should be shown on the home page gets a tile: put its id in `tiles.order` in
+`lib/site.ts`, where the order of the tiles is set. See [The tiles](#the-tiles).
 
 Work that only needs a line goes in `more`, which puts it on [the full list](#the-full-list) and
 nowhere else.
@@ -35,19 +35,18 @@ The page is told by scrolling. Some scenes pin to the window and play as you scr
 
 1. **Cover** (`Cover.tsx`). The portrait comes apart, its dots spread until the page is ink, and
    the statement lights up a word at a time.
-2. **Work**, in three acts and a bench:
-   - *Web apps* (`ActWeb.tsx`). A device frame shows whichever web app is being read and turns into
-     a phone for the phone app.
-   - *3D scenes* (`ActSpace.tsx`). A floor plan stands up into a room. The scroll then draws its
-     curtains, spins its fan and kills its lights, which takes the whole window dark, and the real
-     scene's screenshot takes over at the end. The three buttons do the same by hand.
-   - *Robots* (`ActRobot.tsx`). The arm starts small, inside a simulator window. It grows out onto
-     a bench that is ruled and measured around it, then writes an M, working out its joint angles
-     as it goes.
-   - *The bench* (`Bench.tsx`). The smaller builds, as a row of cards longer than the window. The
-     scroll slides the row past, and a rule under it keeps count.
-3. **Toolkit** (`Toolkit.tsx`). The stack comes apart into its three layers.
-4. **Contact** (`Contact.tsx`). The cover run backwards: ink breaks into dots that fly back
+2. **Work**, the two projects with a scene of their own (`Work.tsx`):
+   - *The robot* (`ActRobot.tsx`). The arm starts small, inside a simulator window. It grows out
+     onto a bench that is ruled and measured around it, then writes an M, working out its joint
+     angles as it goes.
+   - *The smart home* (`ActSpace.tsx`). A floor plan stands up into a room. The scroll then draws
+     its curtains, spins its fan and kills its lights, which takes the whole window dark, and the
+     real scene's screenshot takes over at the end. The three buttons do the same by hand.
+   - *Taken apart* (`Teardowns.tsx`). Both arms as models that take themselves apart.
+3. **Toolkit** (`About.tsx`, `SkillOrb.tsx`). An orb of dots draws the tools, one at each step.
+4. **Projects** (`Tiles.tsx`). Twelve projects as tiles, with a panel beside them where the dots
+   draw what the tile you are on was made with. Then where the work is passed on.
+5. **Contact** (`Contact.tsx`). The cover run backwards: ink breaks into dots that fly back
    together as the portrait.
 
 Between chapters a band of dots carries one colour into the next (`Halftone.tsx`). Its dots swell
@@ -181,36 +180,28 @@ with controls and nothing playing. Each figure's `note` says what is modelled an
 because nothing in the picture does. A project or a build with `teardown` set to a figure's id
 gets a link to it. How the pictures are built is in `teardown/README.md`.
 
-## The bench
+## The tiles
 
-After the three acts come the smaller builds (`app/MyUI/Bench.tsx`): `builds` in `lib/site.ts`, a
-card each, in that order. A card needs a `kind`, a `title`, a `summary`, its `tech`, a link to its
-`code`, and something to show:
+After the toolkit come the projects as tiles (`app/MyUI/Tiles.tsx`). Which projects, and in what
+order, is `tiles.order` in `lib/site.ts`: a list of ids, each of a project, a build or an entry
+of `more`. It starts with the websites built for clients, then the tools, then the rest. To
+feature another project, add its id; to put one first, move it up.
 
-- `image`: a screenshot in `app/assets/builds/`, 1280 by 800. A card's frame is rarely that
-  shape, and it keeps the top of the picture unless the build says `keep: "center"`, or
-  `keep: "left"` for a picture whose left edge matters.
-- or `art`: a drawing from `app/MyUI/BenchArt.tsx`, for a build with nothing to screenshot. There
-  are three: the hand tracker's 21 points, the Bluetooth arm reaching for a point, and the
-  terminal menu. The arm is posed by `lib/reach.ts`, which is the firmware's own arithmetic, so
-  the angles beside it are the ones the firmware works out for that point.
+A tile shows the project's picture. An entry of `more` has none of its own, so give it one in
+`shots` in `lib/site.ts`; without one the tile's face is the project's name on a colour.
 
-`alt` says what the picture or drawing shows. `live` adds a second link, labelled "Visit site"
-unless `liveLabel` says otherwise.
-
-As a story the row is one line and the scene is as much taller than the window as the row is
-wider, so a new card needs nothing else: the scroll, the count and the rule all follow the
-number of builds. Each card holds still, whole, at its own point in the scroll, which is also
-where a link to it (`#snake`, say) or the Tab key lands. The cards are fitted to the part of the
-window a phone always shows. A short window drops the rule, and a small one sets the words
-tighter; both rules are at the end of the bench's styles in `app/globals.css`. Plain, the cards
-are a grid.
+Beside the tiles a panel stays in the window. It is for the tile you are on: the one under the
+pointer or holding the keyboard, else the one nearest the middle of the window, and two tiles that
+share a row take turns as the row passes. The orb's dots draw that tile's tools one after another,
+going back to the orb between two, with the tool's logo and name under them. How long a tool is
+held is `HOLD` at the top of `Tiles.tsx`. On a small screen the panel is a strip under the menu.
+Plain, there is no panel, and each tile lists its tools in words.
 
 ## The full list
 
 `/projects` (`app/projects/page.tsx`, drawn by `app/MyUI/Catalogue.tsx`) lists everything in
 `projects`, `builds` and `more` as numbered rows with no pictures. `lib/catalogue.ts` puts them
-together. The menu links to it, and so does the line that ends the bench.
+together. The menu links to it, and so does the line that ends the tiles.
 
 - The headings are `groups` in `lib/site.ts`, in the order they come on the page. Every project,
   build and entry names its heading as `group`, and a heading with nothing under it is left out.
@@ -223,5 +214,5 @@ together. The menu links to it, and so does the line that ends the bench.
   the repository is private and the row says "Code is private". `live` adds a link, labelled
   "Visit site" unless `liveLabel` says otherwise.
 
-The counts on that page and at the end of the bench are worked out from the lists, so nothing
+The counts on that page and at the end of the tiles are worked out from the lists, so nothing
 else needs changing when one grows. The rule at the top of the page draws a tick for every row.
